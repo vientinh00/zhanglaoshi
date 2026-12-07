@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "sed -n '/^[/][*] ACADEMY BUILD START [*][/]/,/^[/][*] ACADEMY BUILD END [*][/]/p' index.html | node --input-type=module",
+  "outputDirectory": "dist"
+}
