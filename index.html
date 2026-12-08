@@ -3082,7 +3082,7 @@ async function gameDetails(path) {
     ?? (Number.isInteger(Number(readMeta(header, 'game-lesson'))) && Number(readMeta(header, 'game-lesson')) > 0 ? Number(readMeta(header, 'game-lesson')) : null);
   const filename = basename(path).toLowerCase();
   const label = Object.hasOwn(gameLabels, filename) ? gameLabels[filename] : null;
-  const fallbackTitle = basename(path) === 'index.html' ? basename(dirname(path)) : basename(path, extname(path));
+  const fallbackTitle = basename(path).toLowerCase() === 'index.html' ? basename(dirname(path)) : basename(path, extname(path));
   let title = metaTitle || rawTitle || fallbackTitle;
   let theme = null;
   let autoCover = false;
@@ -3102,26 +3102,65 @@ async function gameDetails(path) {
   return { title, theme, autoCover, coverSource, detectedLesson };
 }
 
+function folderLevel(name) {
+  const match = String(name ?? '').trim().match(/^h(?:sk)?[\s_-]*([34])$/i);
+  return match ? Number(match[1]) : null;
+}
+
 const games = [];
+const seenPaths = new Set();
+const addGame = item => {
+  if (seenPaths.has(item.path)) return;
+  seenPaths.add(item.path);
+  games.push(item);
+};
+
 const rootEntries = await entries('.');
+const levelFolders = [];
 for (const entry of rootEntries) {
-  if (!entry.isFile() || entry.name.startsWith('.') || !/\.html?$/i.test(entry.name)) continue;
+  if (entry.name.startsWith('.')) continue;
+  if (entry.isDirectory()) {
+    const dirLevel = folderLevel(entry.name);
+    if (dirLevel) levelFolders.push({ folder: entry.name, level: dirLevel });
+    continue;
+  }
+  if (!entry.isFile() || !/\.html?$/i.test(entry.name)) continue;
   if (sitePages.has(entry.name.toLowerCase())) continue;
   const stem = basename(entry.name, extname(entry.name));
   const tags = new Set(Array.from(stem.matchAll(/h(?:sk[\s_-]*)?([34])(?!\d)/gi), match => Number(match[1])));
   let level = tags.size === 1 ? [...tags][0] : null;
   if (!level) level = detectLevelFromHeader(await readHeader(entry.name));
-  if (level) games.push({ path: entry.name, level, lesson: lessonNumber(stem) });
+  if (level) addGame({ path: entry.name, level, lesson: lessonNumber(stem) });
 }
-for (const level of levels) {
-  const folder = `games/hsk${level}`;
+for (const entry of await entries('games')) {
+  if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
+  const dirLevel = folderLevel(entry.name);
+  if (dirLevel) levelFolders.push({ folder: `games/${entry.name}`, level: dirLevel });
+}
+for (const { folder, level } of levelFolders) {
   for (const entry of await entries(folder)) {
     if (entry.name.startsWith('.')) continue;
     const path = `${folder}/${entry.name}`;
-    const game = { path, level, lesson: lessonNumber(entry.name) };
-    if (entry.isFile() && /\.html?$/i.test(entry.name)) games.push(game);
-    if (entry.isDirectory() && (await entries(path)).some(item => item.isFile() && item.name === 'index.html')) {
-      games.push({ ...game, path: `${path}/index.html` });
+    if (entry.isFile() && /\.html?$/i.test(entry.name)) {
+      addGame({ path, level, lesson: lessonNumber(basename(entry.name, extname(entry.name))) });
+      continue;
+    }
+    if (entry.isDirectory()) {
+      const subEntries = await entries(path);
+      const indexFile = subEntries.find(item => item.isFile() && item.name.toLowerCase() === 'index.html');
+      if (indexFile) {
+        addGame({ path: `${path}/${indexFile.name}`, level, lesson: lessonNumber(entry.name) });
+      } else {
+        for (const item of subEntries) {
+          if (item.isFile() && /\.html?$/i.test(item.name)) {
+            addGame({
+              path: `${path}/${item.name}`,
+              level,
+              lesson: lessonNumber(basename(item.name, extname(item.name))) ?? lessonNumber(entry.name),
+            });
+          }
+        }
+      }
     }
   }
 }
@@ -3179,48 +3218,64 @@ try {
   if (error.code !== 'ENOENT') console.warn(`Phong Thần Bảng: ${error.message}`);
 }
 
-for (const game of games.filter(game => !game.path.includes('/'))) {
-  const destination = join(output, game.path);
-  const profile = Object.hasOwn(scoreRules, game.path) ? scoreRules[game.path] : null;
+const copiedFolders = new Set();
+for (const { folder } of levelFolders) {
+  if (!games.some(game => game.path.startsWith(`${folder}/`))) continue;
+  const destFolder = join(output, ...folder.split('/'));
+  await mkdir(dirname(destFolder), { recursive: true });
+  await cp(join(root, ...folder.split('/')), destFolder, {
+    recursive: true,
+    filter: async path => !basename(path).startsWith('.') && !(await lstat(path)).isSymbolicLink(),
+  });
+  copiedFolders.add(folder.toLowerCase());
+}
+for (const game of games) {
+  const destination = join(output, ...game.path.split('/'));
+  const scoreKey = basename(game.path).toLowerCase();
+  const profile = Object.hasOwn(scoreRules, scoreKey) ? scoreRules[scoreKey] : null;
   if (!profile) {
-    await cp(join(root, game.path), destination);
+    if (!game.path.includes('/')) await cp(join(root, game.path), destination);
     continue;
   }
 
-  const source = await readFile(join(root, game.path), 'utf8');
+  const source = await readFile(join(root, ...game.path.split('/')), 'utf8');
   const position = source.indexOf(profile.marker);
   if (position < 0 || position !== source.lastIndexOf(profile.marker) || !/<\/head>/i.test(source)) {
     console.warn(`Chưa nhận diện được sự kiện ghi điểm: ${game.path}`);
-    await cp(join(root, game.path), destination);
+    if (!game.path.includes('/')) await cp(join(root, game.path), destination);
     continue;
   }
 
   const condition = profile.condition ? `if (${profile.condition}) ` : '';
-  const hook = `\n${condition}window.HocDuongScores?.record(${JSON.stringify(game.path)}, ${profile.unit});\n`;
+  const hook = `\n${condition}window.HocDuongScores?.record(${JSON.stringify(scoreKey)}, ${profile.unit});\n`;
   const point = position + profile.marker.length;
   const scored = (source.slice(0, point) + hook + source.slice(point))
     .replace(/<\/head>/i, `<script src="/${assetFolder}/phong-than.js"><\/script>\n</head>`);
+  await mkdir(dirname(destination), { recursive: true });
   await writeFile(destination, scored);
 }
-for (const level of levels) {
-  const folder = `games/hsk${level}`;
-  if (!games.some(game => game.path.startsWith(`${folder}/`))) continue;
-  await mkdir(join(output, 'games'), { recursive: true });
-  await cp(join(root, folder), join(output, folder), {
-    recursive: true,
-    filter: async path => !basename(path).startsWith('.') && !(await lstat(path)).isSymbolicLink(),
-  });
-}
-const rootStems = games.filter(game => !game.path.includes('/')).map(game => basename(game.path, extname(game.path)).toLowerCase());
+const gamesByStem = games.map(game => ({
+  stem: basename(game.path, extname(game.path)).toLowerCase(),
+  dir: dirname(game.path),
+}));
 for (const entry of rootEntries) {
   if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
   const dirLower = entry.name.toLowerCase();
-  if (dirLower === 'dist' || dirLower === 'node_modules' || dirLower === 'games') continue;
-  if (!rootStems.some(stem => dirLower === stem || dirLower.startsWith(`${stem}-`) || dirLower.startsWith(`${stem}_`))) continue;
-  await cp(join(root, entry.name), join(output, entry.name), {
-    recursive: true,
-    filter: async path => !basename(path).startsWith('.') && !(await lstat(path)).isSymbolicLink(),
-  });
+  if (dirLower === 'dist' || dirLower === 'node_modules' || dirLower === 'games' || copiedFolders.has(dirLower)) continue;
+  const matchedGames = gamesByStem.filter(({ stem }) => dirLower === stem || dirLower.startsWith(`${stem}-`) || dirLower.startsWith(`${stem}_`));
+  if (!matchedGames.length) continue;
+  const targetDirs = new Set(matchedGames.map(({ dir }) => dir));
+  for (const dir of targetDirs) {
+    const dest = dir === '.' ? join(output, entry.name) : join(output, ...dir.split('/'), entry.name);
+    let exists = false;
+    try { await lstat(dest); exists = true; } catch { /* not copied yet */ }
+    if (exists) continue;
+    await mkdir(dirname(dest), { recursive: true });
+    await cp(join(root, entry.name), dest, {
+      recursive: true,
+      filter: async path => !basename(path).startsWith('.') && !(await lstat(path)).isSymbolicLink(),
+    });
+  }
 }
 
 const licensePattern = /<script id="academy-font-license" type="text\/plain">([\s\S]*?)<\/script>/;
