@@ -191,7 +191,9 @@ h1 em{font-style:normal;color:#ffd073}
 }
 .facts b{color:#ffe9ad;margin-right:3px;font-size:16px}
 .home-actions{flex-wrap:wrap}
-.route-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:20px 0 9px}
+.route-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:20px 0 9px}
+.route-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.finale-pill{padding:5px 11px;font-size:12px;border-color:#f0cb7c88;color:#ffe6a3}
 .route-title h2{font-size:21px;font-weight:800}
 .route-title span{font-size:13px;color:var(--muted)}
 .stage-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
@@ -290,7 +292,7 @@ h1 em{font-style:normal;color:#ffd073}
 .clock-read{font-variant-numeric:tabular-nums;color:var(--accent);font-size:21px;line-height:1;font-weight:800;transition:color .15s}
 .clock-read.urgent{color:#ff9468}
 .clock-read small{font-size:11px;margin-left:2px}
-.meter{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.meter{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .meter-segment{
   height:9px;border-radius:9px;overflow:hidden;
   background:#09130d99;border:1px solid #b3c08866;
@@ -710,6 +712,61 @@ dialog p{font-size:14px;color:#dae2c9;line-height:1.55}
 .arena[data-stage="6"] .sheep-img{filter:drop-shadow(0 6px 10px #130a0870) drop-shadow(0 0 11px #ffdc70b3);animation:golden-fleece-lustre 2.3s ease-in-out infinite alternate}
 @keyframes golden-fleece-lustre{from{filter:drop-shadow(0 6px 10px #130a0880) drop-shadow(0 0 6px #febf55a8) brightness(1)}to{filter:drop-shadow(0 6px 10px #130a0880) drop-shadow(0 0 18px #ffe898aa) brightness(1.14)}}
 @media(prefers-reduced-motion:reduce){.arena[data-stage="6"] .sheep-img{animation:none}}
+
+/* Finale Fireworks Celebration Screen */
+.finale-screen{display:grid;gap:12px}
+.finale-stage{
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  height:clamp(340px,64dvh,640px);
+  border:1px solid #f0cb7ca8;
+  border-radius:22px;
+  background:radial-gradient(ellipse at 50% 24%,#232248 0%,#12162e 54%,#0a1219 100%);
+  box-shadow:0 22px 58px #0008,0 0 36px #ffcf6d26,inset 0 1px 0 #fff4cf38;
+  cursor:crosshair;
+  touch-action:manipulation;
+}
+#finaleCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.finale-badge,.finale-tip{
+  position:absolute;z-index:4;top:12px;
+  padding:5px 10px;pointer-events:none;
+  border:1px solid #f5d88f75;border-radius:8px;
+  background:#111a2ad9;backdrop-filter:blur(5px);
+  font-weight:700;letter-spacing:.06em;
+  text-shadow:0 1px 2px #0008;
+}
+.finale-badge{left:12px;font-size:11px;color:#ffe49f}
+.finale-badge span{letter-spacing:normal;color:#fff7df;font-size:14px;font-family:var(--font-cn);margin-left:3px}
+.finale-tip{right:12px;font-size:10px;color:#efe0b9}
+.finale-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px 16px;
+  border:1px solid #e6c67d66;border-radius:15px;
+  background:linear-gradient(160deg,#233729e8,#15241bf0);
+  box-shadow:0 10px 26px #0004;
+}
+.finale-note{font-size:clamp(15px,2.2vw,20px);font-weight:700;color:#fff2cb;line-height:1.35}
+.finale-note strong{color:#ffd879;font-family:var(--font-cn);white-space:nowrap}
+.finale-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.finale-btn{font-size:13px;min-height:38px;padding:7px 12px;white-space:nowrap}
+@media(max-width:540px){
+  .finale-stage{height:clamp(310px,56dvh,480px);border-radius:15px}
+  .finale-badge{left:8px;top:8px;font-size:9px;padding:4px 7px;max-width:calc(100% - 16px)}
+  .finale-badge span{font-size:12px}
+  .finale-tip{display:none}
+  .finale-bar{padding:10px 12px;gap:9px}
+  .finale-actions{width:100%}
+  .finale-btn,.finale-actions .primary.small{flex:1 1 auto;font-size:12px;min-height:36px;padding:6px 9px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .finale-stage{height:clamp(210px,62dvh,360px);border-radius:13px}
+  .finale-badge{top:7px;left:8px;font-size:9px;padding:3px 7px}
+  .finale-tip{top:7px;right:8px;font-size:8px;padding:3px 6px}
+  .finale-bar{padding:6px 10px;gap:8px}
+  .finale-note{font-size:13px}
+  .finale-btn,.finale-actions .primary.small{min-height:31px;font-size:12px;padding:4px 9px}
+}
 </style>
 </head>
 <body>
@@ -741,7 +798,7 @@ dialog p{font-size:14px;color:#dae2c9;line-height:1.55}
         </div>
         <h1>Bắn cừu<br><em>Hán ngữ</em></h1>
         <p>Đọc câu, ngắm cừu, bắn đúng từ.</p>
-        <div class="facts"><span><b>06</b> màn</span><span><b>29</b> câu</span><span><b>20s</b> đọc đề</span><span><b>5s</b> mỗi cừu</span><span><b>150</b> MP3 Bắc Kinh</span></div>
+        <div class="facts"><span><b>06</b> màn</span><span><b>29</b> câu</span><span><b>20s</b> đọc đề</span><span><b>7s</b> mỗi cừu</span><span><b>150</b> MP3 Bắc Kinh</span></div>
         <div class="home-actions">
           <button id="startGame" class="primary" type="button">▶ <span>CHƠI</span></button>
           <button id="homeHelp" class="ghost" type="button">Cách chơi</button>
@@ -749,7 +806,7 @@ dialog p{font-size:14px;color:#dae2c9;line-height:1.55}
         </div>
       </div>
     </div>
-    <div class="route-title"><h2>Chọn màn</h2><span id="routeProgress">0/6 đã hoàn thành</span></div>
+    <div class="route-title"><h2>Chọn màn</h2><div class="route-right"><span id="routeProgress">0/6 đã hoàn thành</span><button id="homeFinale" class="ghost finale-pill" type="button" hidden>Màn pháo hoa</button></div></div>
     <div id="stageCards" class="stage-cards"></div>
   </section>
 
@@ -780,8 +837,9 @@ dialog p{font-size:14px;color:#dae2c9;line-height:1.55}
         <div class="meter-segment"><i></i></div>
         <div class="meter-segment"><i></i></div>
         <div class="meter-segment"><i></i></div>
+        <div class="meter-segment"><i></i></div>
       </div>
-      <div id="roundTotal" class="clock-foot">Sau khi đọc đề: 3 lượt × 5 giây</div>
+      <div id="roundTotal" class="clock-foot">Sau khi đọc đề: 4 lượt × 7 giây</div>
     </div>
 
     <div id="arena" class="arena" aria-label="Nông trại">
@@ -807,6 +865,23 @@ dialog p{font-size:14px;color:#dae2c9;line-height:1.55}
       <button id="nextQuestion" class="primary small" type="button" hidden>Câu tiếp theo <span aria-hidden="true">→</span></button>
     </div>
   </section>
+
+  <section id="finaleScreen" class="finale-screen" hidden aria-label="Màn chúc mừng hoàn thành Bài 16">
+    <div id="finaleStage" class="finale-stage">
+      <canvas id="finaleCanvas" aria-label="Cảnh 6 nông dân cầm súng chỉa lên trời bắn pháo hoa tạo thành chữ 恭喜过关"></canvas>
+      <div class="finale-badge">HOÀN THÀNH BÀI 16 · <span lang="zh-CN">我想送他一件礼物</span></div>
+      <span class="finale-tip">CHẠM / NHẤP BẦU TRỜI ĐỂ BẮN THÊM PHÁO HOA</span>
+    </div>
+    <div class="finale-bar">
+      <p class="finale-note">Cảm ơn bạn đã đếm cừu để buồn ngủ cùng <strong lang="zh-CN">张老师</strong></p>
+      <div class="finale-actions">
+        <button id="finaleReplay" class="primary small" type="button">Bắn lại pháo hoa</button>
+        <button id="finaleReview" class="ghost finale-btn" type="button">Ôn cuối màn</button>
+        <button id="finaleRestart" class="ghost finale-btn" type="button">Chơi từ màn 1</button>
+        <button id="finaleHome" class="ghost finale-btn" type="button">Về trang đầu</button>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="footer">Phát triển Hán ngữ Sơ cấp I · Bài 16 · <span lang="zh-CN">我想送他一件礼物</span> · Giọng đọc chuẩn Bắc Kinh ngoại tuyến 100%</footer>
@@ -819,7 +894,7 @@ dialog p{font-size:14px;color:#dae2c9;line-height:1.55}
 <template id="instructions">
   <h2>Cách chơi</h2>
   <ol class="instructions">
-    <li><b>Đọc đề trong 20 giây.</b> Cừu chưa xuất hiện trong lúc đọc. Sau đó, 3 con cừu lần lượt nhảy qua, mỗi con <b>5 giây</b>. Xem thanh giờ để biết còn bao lâu.</li>
+    <li><b>Đọc đề trong 20 giây.</b> Cừu chưa xuất hiện trong lúc đọc. Sau đó, 4 con cừu lần lượt nhảy qua, mỗi con <b>7 giây</b>. Xem thanh giờ để biết còn bao lâu.</li>
     <li><b>Bắn con cừu mang từ đúng.</b> Nhấp chuột, chạm thẳng vào cừu (phản hồi tức thì trên điện thoại &amp; iPad) hoặc nhấn phím cách (Space). Thấy từ sai thì để cừu nhảy qua.</li>
     <li><b>Giữ 3 tim.</b> Bắn sai hoặc để hết giờ mất 1 tim. Hết cả 3 tim thì chơi lại từ câu đầu của màn.</li>
     <li><b>Nghe giọng chuẩn Bắc Kinh ngoại tuyến.</b> Bắn đúng để hiện và nghe câu hoàn chỉnh (hỗ trợ tốc độ 0.75× · 0.85× · 1× · 1.15× giữ nguyên tông giọng tự nhiên). Cuối màn có bảng từ khó và ôn tập toàn bộ câu.</li>
@@ -1363,6 +1438,34 @@ const Voice = (() => {
       return;
     }
 
+    if (type === 'launch') {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(240 + Math.random() * 70, now);
+      o.frequency.exponentialRampToValueAtTime(880 + Math.random() * 240, now + 0.34);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.045, now + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(now); o.stop(now + 0.4);
+      noiseBurst(audioCtx, 0.14, 720, 0.09, 0.7);
+      return;
+    }
+
+    if (type === 'firework') {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(125 + Math.random() * 35, now);
+      o.frequency.exponentialRampToValueAtTime(34, now + 0.32);
+      g.gain.setValueAtTime(0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(now); o.stop(now + 0.37);
+      noiseBurst(audioCtx, 0.28, 1350 + Math.random() * 550, 0.11, 0.85);
+      noiseBurst(audioCtx, 0.42, 3200 + Math.random() * 900, 0.055, 1.3);
+      return;
+    }
+
     // Wrong / timeout
     [210, 145].forEach((freq, i) => {
       const t = now + i * 0.09;
@@ -1628,7 +1731,7 @@ const FX = (() => {
   }
 
   // Render the launcher used in this chapter's illustrated arena
-  function drawWeapon(ctx, stage, angle, recoilOffset, scale) {
+  function drawWeapon(ctx, stage, angle, recoilOffset, scale, flash = muzzleFlash) {
     ctx.save();
     ctx.rotate(angle);
     ctx.translate(-recoilOffset * 11 * scale, 0);
@@ -1768,10 +1871,10 @@ const FX = (() => {
     launcherDetails(ctx, stage, muzzleX);
 
     // Muzzle flash bloom
-    if (muzzleFlash > 0.05) {
+    if (flash > 0.05) {
       ctx.save();
-      ctx.globalAlpha = muzzleFlash;
-      const rad = (stage >= 3 ? 32 : 20) * muzzleFlash;
+      ctx.globalAlpha = flash;
+      const rad = (stage >= 3 ? 32 : 20) * flash;
       const fl = ctx.createRadialGradient(muzzleX + 4, 0, 2, muzzleX + 4, 0, rad);
       fl.addColorStop(0, '#ffffff');
       fl.addColorStop(0.35, stage === 5 ? '#ffaa2b' : '#ffe680');
@@ -2328,19 +2431,684 @@ const FX = (() => {
     }
   }
 
-  return { renderFrame, triggerShot, spawnImpact };
+  const FINALE_CHARS = ['恭', '喜', '过', '关'];
+  const FINALE_X_NORM = [0.105, 0.263, 0.421, 0.579, 0.737, 0.895];
+  const FINALE_ANGLES = [-1.14, -1.29, -1.43, -1.43, -1.29, -1.14];
+  const FINALE_MUZZLES = [58, 62, 72, 78, 80, 74];
+  const FINALE_PALETTES = [
+    ['#fffbe0', '#ffe47a', '#ffba3b', '#ff6b42'],
+    ['#fff4d6', '#ffd262', '#ff8b3d', '#ff4757'],
+    ['#fffbe8', '#c6ff8c', '#ffe47a', '#63f0c8'],
+    ['#fff6e6', '#ffb4d2', '#ffd870', '#ff6f61'],
+    ['#eefaff', '#8ee3ff', '#ffe994', '#7ea8ff']
+  ];
+  const finaleBg = new Image();
+  if (ThemeArt.raw[5]?.bg) finaleBg.src = ThemeArt.raw[5].bg;
+
+  const finale = {
+    active: false,
+    time: 0,
+    w: 0,
+    h: 0,
+    fontSize: 96,
+    fontSpec: '',
+    charCenters: [],
+    charTargets: [[], [], [], []],
+    charRevealed: [0, 0, 0, 0],
+    stars: [],
+    lanterns: [],
+    farmers: [],
+    rockets: [],
+    sparks: [],
+    textSparks: [],
+    flashes: [],
+    queue: [],
+    nextAccent: 2.3,
+    nextSalute: 8.4
+  };
+
+  function getFinaleFarmerPose(i, w, h, now) {
+    const f = finale.farmers[i] || { recoil: 0, flash: 0, cheer: 0, phase: i * 1.1 };
+    const look = ThemeArt.pictures[i];
+    const img = spriteReady(look?.farmer) ? look.farmer : Assets.images.farmer;
+    const aspect = spriteReady(img) ? img.naturalWidth / img.naturalHeight : (181 / 420);
+    const groundY = h * 0.945;
+    const outerLift = (i === 0 || i === 5) ? 1.03 : (i === 1 || i === 4) ? 1.01 : 0.99;
+    const maxByWidth = (w * 0.145) / aspect;
+    const fh = Math.max(76, Math.min(h * 0.355, maxByWidth, 212)) * outerLift;
+    const fw = fh * aspect;
+    const cx = w * FINALE_X_NORM[i];
+    const dir = i < 3 ? 1 : -1;
+    const motion = reducedMotion.matches ? 0 : 1;
+    const breath = motion * Math.sin(now * 2.7 + f.phase) * 1.8;
+    const bounce = motion * Math.sin(f.cheer * Math.PI) * fh * 0.065;
+    const fy = groundY - fh + breath - bounce;
+    const localAngle = FINALE_ANGLES[i] - f.recoil * 0.15;
+    const wScale = Math.max(0.38, Math.min(0.95, fh / 205));
+    const localHandX = fw * 0.16;
+    const localHandY = fh * 0.43;
+    const eff = (FINALE_MUZZLES[i] - f.recoil * 11) * wScale;
+    return {
+      f, img, dir, cx, fy, fw, fh, groundY, localAngle, wScale, localHandX, localHandY,
+      muzzleX: cx + dir * (localHandX + Math.cos(localAngle) * eff),
+      muzzleY: fy + localHandY + Math.sin(localAngle) * eff
+    };
+  }
+
+  function initFinaleBackdrop(w, h) {
+    finale.stars = Array.from({ length: 74 }, (_, i) => ({
+      x: ((i * 97 + Math.random() * 35) % 1000) / 1000 * w,
+      y: Math.pow(Math.random(), 1.25) * h * 0.68,
+      r: 0.7 + Math.random() * 1.7,
+      phase: Math.random() * Math.PI * 2,
+      speed: 1.5 + Math.random() * 3
+    }));
+    finale.lanterns = Array.from({ length: 11 }, (_, i) => ({
+      x: (i + 0.3 + Math.random() * 0.4) / 11 * w,
+      y: h * (0.25 + Math.random() * 0.56),
+      size: 4 + Math.random() * 4.8,
+      vy: 6 + Math.random() * 9,
+      drift: 6 + Math.random() * 10,
+      phase: Math.random() * Math.PI * 2
+    }));
+  }
+
+  function buildFinaleTextTargets(w, h) {
+    const mobile = w < 540;
+    const fontSize = Math.round(Math.max(48, Math.min(w * (mobile ? 0.178 : 0.158), h * 0.31, 174)));
+    const fontSpec = `900 ${fontSize}px "Noto Serif SC","SimSun","STSong","Songti SC","Microsoft YaHei","PingFang SC",serif`;
+    const span = mobile ? 0.62 : 0.57;
+    const startX = w * (0.5 - span * 0.5);
+    const gap = (w * span) / (FINALE_CHARS.length - 1);
+    const centerY = h * (mobile ? 0.32 : 0.305);
+    const boxSize = Math.ceil(fontSize * 1.38);
+    const off = document.createElement('canvas');
+    off.width = boxSize;
+    off.height = boxSize;
+    const octx = off.getContext('2d', { willReadFrequently: true });
+    const step = Math.max(3, Math.round(fontSize / 24));
+    const maxPts = mobile ? 155 : 235;
+    const palette = ['#fffce4', '#ffe98c', '#ffc94d', '#ff9638', '#ff6446'];
+
+    finale.fontSize = fontSize;
+    finale.fontSpec = fontSpec;
+    finale.charCenters = [];
+    finale.charTargets = FINALE_CHARS.map((ch, idx) => {
+      const cx = startX + gap * idx;
+      const cy = centerY;
+      finale.charCenters.push({ x: cx, y: cy });
+      octx.clearRect(0, 0, boxSize, boxSize);
+      octx.font = fontSpec;
+      octx.textAlign = 'center';
+      octx.textBaseline = 'middle';
+      octx.lineJoin = 'round';
+      octx.lineWidth = Math.max(2.2, fontSize * 0.052);
+      octx.strokeStyle = '#ffffff';
+      octx.fillStyle = '#ffffff';
+      octx.strokeText(ch, boxSize / 2, boxSize / 2);
+      octx.fillText(ch, boxSize / 2, boxSize / 2);
+      const data = octx.getImageData(0, 0, boxSize, boxSize).data;
+      const raw = [];
+      for (let y = 1; y < boxSize; y += step) {
+        for (let x = 1; x < boxSize; x += step) {
+          if (data[(y * boxSize + x) * 4 + 3] > 115) {
+            raw.push({
+              x: cx + (x - boxSize / 2) + (Math.random() - 0.5) * step * 0.32,
+              y: cy + (y - boxSize / 2) + (Math.random() - 0.5) * step * 0.32
+            });
+          }
+        }
+      }
+      const stride = raw.length > maxPts ? raw.length / maxPts : 1;
+      const pts = [];
+      for (let k = 0; k < raw.length; k += stride) {
+        const pt = raw[Math.floor(k)];
+        const dist = Math.hypot(pt.x - cx, pt.y - cy) / (fontSize * 0.58);
+        const colorIdx = Math.min(palette.length - 1, Math.floor(dist * palette.length * 0.85 + Math.random() * 1.1));
+        pts.push({
+          x: pt.x,
+          y: pt.y,
+          color: palette[colorIdx],
+          r: (mobile ? 1.55 : 2.15) + Math.random() * (mobile ? 0.9 : 1.35),
+          phase: Math.random() * Math.PI * 2,
+          twinkle: 4.5 + Math.random() * 5.5
+        });
+      }
+      return pts;
+    });
+  }
+
+  function launchFinaleRocket(farmerIdx, targetX, targetY, kind, charIndex = -1, paletteIndex = 0) {
+    const f = finale.farmers[farmerIdx];
+    if (!f) return;
+    const pose = getFinaleFarmerPose(farmerIdx, finale.w, finale.h, performance.now() * 0.001);
+    f.recoil = 1;
+    f.flash = 1;
+    f.cheer = 1;
+    for (let s = 0; s < 6; s++) {
+      const spread = (Math.random() - 0.5) * 0.7;
+      const a = (pose.dir === 1 ? pose.localAngle : Math.PI - pose.localAngle) + spread;
+      const spd = 24 + Math.random() * 64;
+      finale.sparks.push({
+        kind: 'smoke',
+        x: pose.muzzleX, y: pose.muzzleY, px: pose.muzzleX, py: pose.muzzleY,
+        vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 10,
+        r: 4 + Math.random() * 7, life: 0, maxLife: 0.45 + Math.random() * 0.32,
+        color: 'rgba(248,236,210,0.48)'
+      });
+    }
+    const colors = FINALE_PALETTES[paletteIndex % FINALE_PALETTES.length];
+    finale.rockets.push({
+      fromX: pose.muzzleX,
+      fromY: pose.muzzleY,
+      x: pose.muzzleX,
+      y: pose.muzzleY,
+      toX: targetX,
+      toY: targetY,
+      ctrlX: (pose.muzzleX + targetX) * 0.5 + (targetX - pose.muzzleX) * 0.08,
+      ctrlY: Math.min(pose.muzzleY, targetY) - finale.h * 0.08,
+      t: 0,
+      duration: kind === 'char' ? 0.62 : 0.68,
+      color: colors[1],
+      kind,
+      charIndex,
+      palette: colors,
+      trail: []
+    });
+    Voice.sound('launch', farmerIdx);
+  }
+
+  function explodePeony(x, y, palette, count = 58, power = 1) {
+    finale.flashes.push({ x, y, r: 14, maxR: finale.fontSize * (0.95 + power * 0.35), life: 0, maxLife: 0.52, color: palette[1] });
+    for (let i = 0; i < count; i++) {
+      const ring = i < count * 0.32 ? 0.54 : 1;
+      const a = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.16;
+      const spd = (90 + Math.random() * 145) * power * ring * Math.max(0.58, Math.min(1.15, finale.w / 920));
+      finale.sparks.push({
+        kind: 'streak',
+        x, y, px: x, py: y,
+        vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+        r: 1.7 + Math.random() * 1.9,
+        life: 0, maxLife: 1.05 + Math.random() * 0.65,
+        color: palette[i % palette.length],
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+    Voice.sound('firework');
+  }
+
+  function explodeCharGlyph(charIndex, originX, originY) {
+    const targets = finale.charTargets[charIndex] || [];
+    finale.charRevealed[charIndex] = Math.max(finale.charRevealed[charIndex], 0.01);
+    finale.textSparks = finale.textSparks.filter(p => p.charIndex !== charIndex);
+    finale.flashes.push({ x: originX, y: originY, r: 18, maxR: finale.fontSize * 1.28, life: 0, maxLife: 0.68, color: '#ffd666' });
+    for (let i = 0; i < targets.length; i++) {
+      const target = targets[i];
+      const angle = Math.atan2(target.y - originY, target.x - originX) + (Math.random() - 0.5) * 0.45;
+      const overshoot = 1.08 + Math.random() * 0.24;
+      const dist = Math.hypot(target.x - originX, target.y - originY) * overshoot;
+      finale.textSparks.push({
+        charIndex,
+        targetIndex: i,
+        sx: originX,
+        sy: originY,
+        bx: originX + Math.cos(angle) * dist,
+        by: originY + Math.sin(angle) * dist,
+        x: originX,
+        y: originY,
+        tx: target.x,
+        ty: target.y,
+        r: target.r,
+        color: target.color,
+        phase: target.phase,
+        twinkle: target.twinkle,
+        t: 0,
+        expandDur: 0.34 + Math.random() * 0.16,
+        settleDur: 0.42 + Math.random() * 0.2
+      });
+    }
+    explodePeony(originX, originY, FINALE_PALETTES[charIndex % 2], 34, 0.88);
+  }
+
+  function queueSaluteVolley(delayOffset = 0.22) {
+    const w = finale.w, h = finale.h;
+    finale.queue.push(
+      { at: finale.time + delayOffset, farmer: 0, x: w * 0.11, y: h * 0.19, kind: 'peony', pal: 1 },
+      { at: finale.time + delayOffset + 0.06, farmer: 5, x: w * 0.89, y: h * 0.19, kind: 'peony', pal: 0 },
+      { at: finale.time + delayOffset + 0.15, farmer: 1, kind: 'char', charIndex: 0, pal: 0 },
+      { at: finale.time + delayOffset + 0.27, farmer: 2, kind: 'char', charIndex: 1, pal: 1 },
+      { at: finale.time + delayOffset + 0.39, farmer: 3, kind: 'char', charIndex: 2, pal: 0 },
+      { at: finale.time + delayOffset + 0.51, farmer: 4, kind: 'char', charIndex: 3, pal: 1 }
+    );
+  }
+
+  function startFinale(canvas) {
+    const box = canvas.getBoundingClientRect();
+    const w = Math.max(320, box.width || 960);
+    const h = Math.max(220, box.height || 520);
+    finale.active = true;
+    finale.time = 0;
+    finale.w = w;
+    finale.h = h;
+    finale.rockets.length = 0;
+    finale.sparks.length = 0;
+    finale.textSparks.length = 0;
+    finale.flashes.length = 0;
+    finale.queue.length = 0;
+    finale.charRevealed = reducedMotion.matches ? [1, 1, 1, 1] : [0, 0, 0, 0];
+    finale.farmers = Array.from({ length: 6 }, (_, i) => ({ recoil: 0, flash: 0, cheer: 0, phase: i * 1.05 }));
+    initFinaleBackdrop(w, h);
+    buildFinaleTextTargets(w, h);
+    if (reducedMotion.matches) {
+      finale.charTargets.forEach((pts, charIndex) => {
+        pts.forEach((pt, targetIndex) => {
+          finale.textSparks.push({
+            charIndex, targetIndex, sx: pt.x, sy: pt.y, bx: pt.x, by: pt.y,
+            x: pt.x, y: pt.y, tx: pt.x, ty: pt.y, r: pt.r, color: pt.color,
+            phase: pt.phase, twinkle: pt.twinkle, t: 2, expandDur: 0.1, settleDur: 0.1
+          });
+        });
+      });
+    } else {
+      queueSaluteVolley(0.18);
+      finale.nextAccent = 2.45;
+      finale.nextSalute = 8.6;
+    }
+  }
+
+  function stopFinale() {
+    finale.active = false;
+    finale.queue.length = 0;
+  }
+
+  function fireFinaleAt(clientX, clientY, canvas) {
+    if (!finale.active || reducedMotion.matches) return;
+    const box = canvas.getBoundingClientRect();
+    if (box.width < 2 || box.height < 2) return;
+    const x = Math.max(box.width * 0.07, Math.min(box.width * 0.93, clientX - box.left));
+    const y = Math.max(box.height * 0.10, Math.min(box.height * 0.56, clientY - box.top));
+    let nearest = 0, bestDist = Infinity;
+    for (let i = 0; i < 6; i++) {
+      const d = Math.abs(box.width * FINALE_X_NORM[i] - x);
+      if (d < bestDist) { bestDist = d; nearest = i; }
+    }
+    launchFinaleRocket(nearest, x, y, 'peony', -1, Math.floor(Math.random() * FINALE_PALETTES.length));
+  }
+
+  function renderFinale(dt, canvas) {
+    if (!finale.active) return;
+    const box = canvas.getBoundingClientRect();
+    if (box.width < 2 || box.height < 2) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = box.width, h = box.height;
+    const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    if (Math.abs(w - finale.w) > 4 || Math.abs(h - finale.h) > 4) {
+      finale.w = w;
+      finale.h = h;
+      initFinaleBackdrop(w, h);
+      buildFinaleTextTargets(w, h);
+      finale.textSparks.forEach(p => {
+        const list = finale.charTargets[p.charIndex];
+        if (!list?.length) return;
+        const mapped = list[p.targetIndex % list.length];
+        p.tx = mapped.x;
+        p.ty = mapped.y;
+        p.r = mapped.r;
+        if (p.t >= p.expandDur + p.settleDur) { p.x = mapped.x; p.y = mapped.y; }
+      });
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const now = performance.now() * 0.001;
+    finale.time += dt;
+
+    if (!reducedMotion.matches) {
+      for (let i = finale.queue.length - 1; i >= 0; i--) {
+        const item = finale.queue[i];
+        if (finale.time >= item.at) {
+          finale.queue.splice(i, 1);
+          const center = item.kind === 'char' ? finale.charCenters[item.charIndex] : { x: item.x, y: item.y };
+          launchFinaleRocket(item.farmer, center.x, center.y, item.kind, item.charIndex ?? -1, item.pal ?? 0);
+        }
+      }
+      if (finale.time >= finale.nextAccent) {
+        finale.nextAccent = finale.time + 1.35 + Math.random() * 0.55;
+        const pair = Math.floor(Math.random() * 3);
+        const leftIdx = pair;
+        const rightIdx = 5 - pair;
+        const sideSpots = [
+          [0.10 + Math.random() * 0.12, 0.14 + Math.random() * 0.24],
+          [0.78 + Math.random() * 0.12, 0.14 + Math.random() * 0.24]
+        ];
+        const pal = Math.floor(Math.random() * FINALE_PALETTES.length);
+        launchFinaleRocket(leftIdx, w * sideSpots[0][0], h * sideSpots[0][1], 'peony', -1, pal);
+        launchFinaleRocket(rightIdx, w * sideSpots[1][0], h * sideSpots[1][1], 'peony', -1, (pal + 2) % FINALE_PALETTES.length);
+      }
+      if (finale.time >= finale.nextSalute) {
+        finale.nextSalute = finale.time + 8.6;
+        queueSaluteVolley(0.05);
+      }
+    }
+
+    // 1. Night celebration sky + softly darkened Pantheon horizon backdrop
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#070b1f');
+    sky.addColorStop(0.46, '#14193c');
+    sky.addColorStop(0.78, '#292241');
+    sky.addColorStop(1, '#121a16');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    if (spriteReady(finaleBg)) {
+      const scale = Math.max(w / finaleBg.naturalWidth, h / finaleBg.naturalHeight);
+      const dw = finaleBg.naturalWidth * scale;
+      const dh = finaleBg.naturalHeight * scale;
+      ctx.save();
+      ctx.globalAlpha = 0.26;
+      ctx.drawImage(finaleBg, (w - dw) * 0.5, h - dh * 0.88, dw, dh);
+      ctx.restore();
+      const veil = ctx.createLinearGradient(0, 0, 0, h);
+      veil.addColorStop(0, 'rgba(7,11,31,0.92)');
+      veil.addColorStop(0.48, 'rgba(15,20,48,0.68)');
+      veil.addColorStop(0.84, 'rgba(18,22,28,0.48)');
+      veil.addColorStop(1, 'rgba(10,16,12,0.90)');
+      ctx.fillStyle = veil;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // Twinkling stars
+    for (const st of finale.stars) {
+      const tw = reducedMotion.matches ? 0.72 : 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(now * st.speed + st.phase));
+      ctx.fillStyle = `rgba(255,248,224,${(tw * 0.85).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Gentle distant floating lanterns
+    for (const ln of finale.lanterns) {
+      if (!reducedMotion.matches) {
+        ln.y -= ln.vy * dt;
+        if (ln.y < -18) { ln.y = h * 0.84; ln.x = Math.random() * w; }
+      }
+      const lx = ln.x + (reducedMotion.matches ? 0 : Math.sin(now * 0.9 + ln.phase) * ln.drift);
+      const glow = ctx.createRadialGradient(lx, ln.y, 1, lx, ln.y, ln.size * 3.1);
+      glow.addColorStop(0, 'rgba(255,212,118,0.48)');
+      glow.addColorStop(1, 'rgba(255,140,48,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(lx, ln.y, ln.size * 3.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,196,96,0.75)';
+      ctx.beginPath();
+      ctx.roundRect(lx - ln.size * 0.45, ln.y - ln.size * 0.58, ln.size * 0.9, ln.size * 1.12, ln.size * 0.3);
+      ctx.fill();
+    }
+
+    // 2. Fireworks flash blooms + luminous halo glow behind revealed 恭喜过关 characters
+    let ambientBounce = 0;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = finale.flashes.length - 1; i >= 0; i--) {
+      const fl = finale.flashes[i];
+      fl.life += dt;
+      if (fl.life >= fl.maxLife) { finale.flashes.splice(i, 1); continue; }
+      const u = fl.life / fl.maxLife;
+      const alpha = (1 - u) * (1 - u);
+      ambientBounce = Math.max(ambientBounce, alpha);
+      const rad = fl.r + (fl.maxR - fl.r) * (1 - Math.pow(1 - u, 3));
+      const grad = ctx.createRadialGradient(fl.x, fl.y, 2, fl.x, fl.y, rad);
+      grad.addColorStop(0, `rgba(255,248,214,${(alpha * 0.52).toFixed(3)})`);
+      grad.addColorStop(0.45, `rgba(255,176,72,${(alpha * 0.22).toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(255,90,40,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(fl.x, fl.y, rad, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = fl.color;
+      ctx.globalAlpha = alpha * 0.48;
+      ctx.lineWidth = 2.6 * (1 - u) + 0.6;
+      ctx.beginPath();
+      ctx.arc(fl.x, fl.y, rad * 0.68, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    for (let i = 0; i < FINALE_CHARS.length; i++) {
+      if (finale.charRevealed[i] <= 0) continue;
+      if (!reducedMotion.matches) finale.charRevealed[i] = Math.min(1, finale.charRevealed[i] + dt * 1.9);
+      const vis = soften(finale.charRevealed[i]);
+      const pulse = reducedMotion.matches ? 1 : 0.88 + 0.12 * Math.sin(now * 3.6 + i * 0.9);
+      const c = finale.charCenters[i];
+      const halo = ctx.createRadialGradient(c.x, c.y, finale.fontSize * 0.08, c.x, c.y, finale.fontSize * 0.78);
+      halo.addColorStop(0, `rgba(255,198,86,${(0.24 * vis * pulse).toFixed(3)})`);
+      halo.addColorStop(0.58, `rgba(255,92,48,${(0.11 * vis * pulse).toFixed(3)})`);
+      halo.addColorStop(1, 'rgba(255,80,30,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, finale.fontSize * 0.78, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.font = finale.fontSpec;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.shadowColor = '#ff7b29';
+      ctx.shadowBlur = finale.fontSize * 0.22;
+      ctx.strokeStyle = `rgba(255,122,52,${(0.42 * vis * pulse).toFixed(3)})`;
+      ctx.lineWidth = Math.max(2.6, finale.fontSize * 0.055);
+      ctx.strokeText(FINALE_CHARS[i], c.x, c.y);
+      ctx.fillStyle = `rgba(255,226,136,${(0.36 * vis * pulse).toFixed(3)})`;
+      ctx.fillText(FINALE_CHARS[i], c.x, c.y);
+      ctx.restore();
+    }
+
+    // 3. Ascending glowing rockets
+    for (let i = finale.rockets.length - 1; i >= 0; i--) {
+      const r = finale.rockets[i];
+      r.t += dt;
+      const u = clampUnit(r.t / r.duration);
+      const ease = 1 - Math.pow(1 - u, 1.85);
+      const inv = 1 - ease;
+      r.x = inv * inv * r.fromX + 2 * inv * ease * r.ctrlX + ease * ease * r.toX;
+      r.y = inv * inv * r.fromY + 2 * inv * ease * r.ctrlY + ease * ease * r.toY;
+      r.trail.push({ x: r.x, y: r.y });
+      if (r.trail.length > 14) r.trail.shift();
+
+      for (let k = 1; k < r.trail.length; k++) {
+        const f = k / r.trail.length;
+        ctx.strokeStyle = r.color;
+        ctx.globalAlpha = f * 0.85;
+        ctx.lineWidth = 1.2 + f * 2.8;
+        ctx.beginPath();
+        ctx.moveTo(r.trail[k - 1].x, r.trail[k - 1].y);
+        ctx.lineTo(r.trail[k].x, r.trail[k].y);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = r.color;
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      if (Math.random() < 0.7) {
+        finale.sparks.push({
+          kind: 'glitter',
+          x: r.x, y: r.y, px: r.x, py: r.y,
+          vx: (Math.random() - 0.5) * 32, vy: 20 + Math.random() * 40,
+          r: 1.2 + Math.random() * 1.2, life: 0, maxLife: 0.34,
+          color: '#ffeaa0'
+        });
+      }
+
+      if (u >= 1) {
+        finale.rockets.splice(i, 1);
+        if (r.kind === 'char') explodeCharGlyph(r.charIndex, r.toX, r.toY);
+        else explodePeony(r.toX, r.toY, r.palette, 56, 1);
+      }
+    }
+
+    // 4. Peony bursts & falling glitter streaks
+    const drag = Math.pow(0.24, dt);
+    for (let i = finale.sparks.length - 1; i >= 0; i--) {
+      const sp = finale.sparks[i];
+      sp.life += dt;
+      if (sp.life >= sp.maxLife) { finale.sparks.splice(i, 1); continue; }
+      sp.px = sp.x;
+      sp.py = sp.y;
+      if (sp.kind === 'smoke') {
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.r += 15 * dt;
+        sp.vy -= 14 * dt;
+        continue;
+      }
+      sp.vx *= drag;
+      sp.vy = sp.vy * drag + (sp.kind === 'glitter' ? 76 : 64) * dt;
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      const u = sp.life / sp.maxLife;
+      const flicker = sp.kind === 'streak' ? (0.72 + 0.28 * Math.sin(now * 22 + sp.phase)) : 1;
+      const alpha = (1 - u * u) * flicker;
+      ctx.strokeStyle = sp.color;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = sp.r * (0.45 + (1 - u) * 0.75);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sp.px, sp.py);
+      ctx.lineTo(sp.x, sp.y);
+      ctx.stroke();
+      ctx.fillStyle = '#fffdf0';
+      ctx.globalAlpha = alpha * 0.75;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.r * 0.48, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 5. Sparkling firework pearls forming 恭喜过关
+    for (let i = 0; i < finale.textSparks.length; i++) {
+      const p = finale.textSparks[i];
+      if (!reducedMotion.matches) p.t += dt;
+      let alpha = 1;
+      if (p.t < p.expandDur) {
+        const u = 1 - Math.pow(1 - p.t / p.expandDur, 3);
+        p.x = between(p.sx, p.bx, u);
+        p.y = between(p.sy, p.by, u);
+      } else if (p.t < p.expandDur + p.settleDur) {
+        const u = soften((p.t - p.expandDur) / p.settleDur);
+        p.x = between(p.bx, p.tx, u);
+        p.y = between(p.by, p.ty, u);
+      } else {
+        const drift = reducedMotion.matches ? 0 : Math.sin(now * 2.4 + p.phase) * 0.9;
+        const bob = reducedMotion.matches ? 0 : Math.cos(now * 2.1 + p.phase * 1.3) * 0.9;
+        p.x = p.tx + drift;
+        p.y = p.ty + bob;
+        alpha = reducedMotion.matches ? 0.96 : 0.66 + 0.34 * (0.5 + 0.5 * Math.sin(now * p.twinkle + p.phase));
+        if (!reducedMotion.matches && Math.random() < dt * 0.55) {
+          finale.sparks.push({
+            kind: 'glitter',
+            x: p.x, y: p.y, px: p.x, py: p.y,
+            vx: (Math.random() - 0.5) * 16, vy: 22 + Math.random() * 34,
+            r: 1.05 + Math.random() * 0.9, life: 0, maxLife: 0.48 + Math.random() * 0.34,
+            color: p.color
+          });
+        }
+      }
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = alpha * 0.72;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * 0.44, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Soft muzzle smoke puffs (normal blend)
+    for (const sp of finale.sparks) {
+      if (sp.kind !== 'smoke') continue;
+      ctx.save();
+      ctx.globalAlpha = (1 - sp.life / sp.maxLife) * 0.5;
+      ctx.fillStyle = sp.color;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 6. Ground terrace glowing softly beneath the fireworks
+    const terraceTop = h * 0.855;
+    const groundGrad = ctx.createLinearGradient(0, terraceTop, 0, h);
+    groundGrad.addColorStop(0, '#1e2c1f');
+    groundGrad.addColorStop(0.45, '#131f16');
+    groundGrad.addColorStop(1, '#09110c');
+    ctx.fillStyle = groundGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, terraceTop + 14);
+    ctx.quadraticCurveTo(w * 0.5, terraceTop - 16, w, terraceTop + 14);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+
+    const rimAlpha = 0.24 + ambientBounce * 0.35;
+    const rim = ctx.createRadialGradient(w * 0.5, h * 0.9, w * 0.06, w * 0.5, h * 0.92, w * 0.56);
+    rim.addColorStop(0, `rgba(255,204,104,${rimAlpha.toFixed(3)})`);
+    rim.addColorStop(1, 'rgba(255,150,60,0)');
+    ctx.fillStyle = rim;
+    ctx.fillRect(0, terraceTop - 20, w, h - terraceTop + 20);
+
+    // 7. All 6 farmers lined up holding their 6 signature guns pointed toward the sky
+    for (let i = 0; i < 6; i++) {
+      const f = finale.farmers[i];
+      if (f) {
+        if (f.recoil > 0) f.recoil = Math.max(0, f.recoil - dt * 4.4);
+        if (f.flash > 0) f.flash = Math.max(0, f.flash - dt * 6.8);
+        if (f.cheer > 0) f.cheer = Math.max(0, f.cheer - dt * 2.5);
+      }
+      const p = getFinaleFarmerPose(i, w, h, now);
+      oval(ctx, p.cx, p.groundY + p.fh * 0.01, p.fw * 0.56, Math.max(4, p.fh * 0.048), 'rgba(6,9,7,0.62)');
+
+      ctx.save();
+      ctx.translate(p.cx, p.fy);
+      ctx.scale(p.dir, 1);
+      const kickX = -Math.cos(p.localAngle) * p.f.recoil * 3.5;
+      const kickY = -Math.sin(p.localAngle) * p.f.recoil * 2.5;
+      if (spriteReady(p.img)) {
+        ctx.drawImage(p.img, -p.fw * 0.5 + kickX, kickY, p.fw, p.fh);
+      }
+      ctx.translate(p.localHandX, p.localHandY);
+      drawWeapon(ctx, i, p.localAngle, p.f.recoil, p.wScale, p.f.flash);
+      ctx.restore();
+    }
+  }
+
+  return { renderFrame, triggerShot, spawnImpact, startFinale, renderFinale, fireFinaleAt, stopFinale };
 })();
 </script>
 
 <script>
 const $ = id => document.getElementById(id);
 const arena = $('arena'), sheep = $('sheepButton'), sheepImg = $('sheepImg');
-const sceneCanvas = $('sceneCanvas'), fgCanvas = $('fgCanvas'), fxCanvas = $('fxCanvas');
+const sceneCanvas = $('sceneCanvas'), fgCanvas = $('fgCanvas'), fxCanvas = $('fxCanvas'), finaleCanvas = $('finaleCanvas');
 const bodyStyle = document.documentElement.style, boom = $('effects');
 const meterSegments = Array.from($('roundMeter').children);
 const quickRate = $('quickRate');
 const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)');
-const READ_TIME = 20000, TRAVEL = 5000, HERD = 3;
+const READ_TIME = 20000, TRAVEL = 7000, HERD = 4;
 const DANCE_TIME = 1750, BITE_TIME = 2370;
 const sceneDelay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -2358,6 +3126,9 @@ const saved = (() => {
   try { return JSON.parse(localStorage.getItem('sheep-hanyu-16') || '{}'); } catch { return {}; }
 })();
 const won = new Set((saved.finished ?? []).filter(v => Number.isInteger(v) && v >= 0 && v < stages.length));
+const lastOrders = (saved.lastOrders && typeof saved.lastOrders === 'object' && !Array.isArray(saved.lastOrders))
+  ? { ...saved.lastOrders }
+  : {};
 let metHelp = !!saved.help;
 Voice.speed = Number(saved.speed || 1);
 Voice.autoplay = saved.autoplay !== false;
@@ -2372,7 +3143,7 @@ const sceneState = { stageIndex: 0, targets: [[87, 34]], sheepVisible: false, sh
 function save() {
   try {
     localStorage.setItem('sheep-hanyu-16', JSON.stringify({
-      finished: [...won], help: metHelp,
+      finished: [...won], help: metHelp, lastOrders,
       speed: Voice.speed, autoplay: Voice.autoplay, effects: Voice.effects,
       musicOn: Voice.musicOn, musicVolume: Voice.musicVolume
     }));
@@ -2401,14 +3172,52 @@ function button(label, fn, css = 'ghost') {
   return node;
 }
 
+function randomInt(max) {
+  if (max <= 1) return 0;
+  const cryptoObj = window.crypto || window.msCrypto;
+  if (cryptoObj?.getRandomValues) {
+    const limit = Math.floor(0x100000000 / max) * max;
+    const buf = new Uint32Array(1);
+    let value;
+    do {
+      cryptoObj.getRandomValues(buf);
+      value = buf[0];
+    } while (value >= limit);
+    return value % max;
+  }
+  return Math.floor(Math.random() * max);
+}
+
 function shuffle(items) {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = randomInt(i + 1);
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
 }
+
+function shuffleChoices(questionIndex, items, answer) {
+  const prev = Array.isArray(lastOrders[questionIndex]) ? lastOrders[questionIndex] : null;
+  const prevKey = prev ? prev.join('\0') : '';
+  const prevAnswerIndex = prev ? prev.indexOf(answer) : -1;
+  let picked = shuffle(items);
+  if (items.length > 1 && prev) {
+    for (let attempt = 0; attempt < 16; attempt++) {
+      if (picked.join('\0') !== prevKey && picked.indexOf(answer) !== prevAnswerIndex) break;
+      picked = shuffle(items);
+    }
+    if (picked.join('\0') === prevKey) {
+      picked = [...picked.slice(1), picked[0]];
+    }
+  }
+  lastOrders[questionIndex] = picked;
+  save();
+  return picked;
+}
+
+const hasClearedGame = () => won.has(stages.length - 1) || won.size === stages.length;
+const triggersFinaleOnClear = stageIdx => stageIdx === stages.length - 1 || won.size + (won.has(stageIdx) ? 0 : 1) === stages.length;
 
 function renderHome() {
   $('stageCards').replaceChildren(...stages.map((stage, i) => {
@@ -2425,11 +3234,26 @@ function renderHome() {
     return card;
   }));
   $('routeProgress').textContent = `${won.size}/6 đã hoàn thành`;
+  $('homeFinale').hidden = !hasClearedGame();
+}
+
+function showFinale(fromStage = false) {
+  closeDialog(); Voice.stop();
+  $('home').hidden = true;
+  $('playScreen').hidden = true;
+  $('finaleScreen').hidden = false;
+  $('navHome').hidden = false;
+  $('finaleReview').hidden = !(fromStage && game);
+  if (game) game.phase = 'finale';
+  Voice.setMusicStage(stages.length - 1);
+  lastFrame = performance.now();
+  FX.startFinale(finaleCanvas);
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function goHome() {
-  Voice.stop(); Voice.setMusicStage(null); closeDialog(); game = null;
-  $('playScreen').hidden = true; $('navHome').hidden = true; $('home').hidden = false;
+  FX.stopFinale(); Voice.stop(); Voice.setMusicStage(null); closeDialog(); game = null;
+  $('playScreen').hidden = true; $('finaleScreen').hidden = true; $('navHome').hidden = true; $('home').hidden = false;
   renderHome(); window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -2439,7 +3263,7 @@ function chooseStage(index) {
 }
 
 function startStage(index) {
-  closeDialog(); Voice.stop();
+  FX.stopFinale(); closeDialog(); Voice.stop();
   const first = index * 5;
   game = {
     index, first, limit: Math.min(first + 5, questions.length),
@@ -2447,7 +3271,7 @@ function startStage(index) {
     choices: [], filled: false
   };
   metHelp = true; save();
-  $('home').hidden = true; $('playScreen').hidden = false; $('navHome').hidden = false;
+  $('home').hidden = true; $('finaleScreen').hidden = true; $('playScreen').hidden = false; $('navHome').hidden = false;
   const stage = stages[index];
   Voice.setMusicStage(index);
   bodyStyle.setProperty('--accent', stage.color);
@@ -2542,10 +3366,13 @@ function farmerMood(mood) {
 
 function startPass() {
   const q = currentQuestion();
-  const wrong = shuffle(q.opts.filter(w => w !== q.answer && !(q.exclude ?? []).includes(w))).slice(0, 2);
+  const pool = q.opts.filter(w => w !== q.answer);
+  const preferred = pool.filter(w => !(q.exclude ?? []).includes(w));
+  const fallback = pool.filter(w => (q.exclude ?? []).includes(w));
+  const wrong = [...shuffle(preferred), ...shuffle(fallback)].slice(0, HERD - 1);
   game.phase = 'read';
   game.filled = false;
-  game.choices = shuffle([...wrong, q.answer]);
+  game.choices = shuffleChoices(game.questionIndex, [...wrong, q.answer], q.answer);
   game.slot = 0;
   game.ms = 0;
   boom.replaceChildren();
@@ -2576,7 +3403,7 @@ function updateReading() {
   $('roundMeter').setAttribute('aria-valuetext', `Còn ${left.toFixed(1)} giây đọc đề`);
   meterSegments.forEach((segment, i) => {
     segment.classList.remove('future', 'warn');
-    segment.firstElementChild.style.transform = `scaleX(${Math.max(0, Math.min(1, 3 * left / (READ_TIME / 1000) - i))})`;
+    segment.firstElementChild.style.transform = `scaleX(${Math.max(0, Math.min(1, meterSegments.length * left / (READ_TIME / 1000) - i))})`;
   });
 }
 
@@ -2634,7 +3461,7 @@ function updateFlight() {
   sheep.classList.toggle('warn-sheep', urgent);
   $('roundTotal').textContent = `${Math.max(0, Math.ceil((TRAVEL * (HERD - game.slot) - game.ms) / 1000))} giây còn lại trong câu`;
   $('roundMeter').setAttribute('aria-valuenow', left.toFixed(1));
-  $('roundMeter').setAttribute('aria-valuetext', `Cừu ${game.slot + 1} trên 3, còn ${left.toFixed(1)} giây`);
+  $('roundMeter').setAttribute('aria-valuetext', `Cừu ${game.slot + 1} trên ${HERD}, còn ${left.toFixed(1)} giây`);
   sheep.querySelector('.sheep-meter i').style.transform = `scaleX(${Math.max(0, 1 - position)})`;
   meterSegments.forEach((seg, i) => {
     seg.classList.toggle('future', i > game.slot);
@@ -2665,6 +3492,8 @@ function frame(now) {
       sceneState.sheepVisible = !sheep.hidden;
     }
     FX.renderFrame(dt, sceneCanvas, fgCanvas, fxCanvas, sceneState);
+  } else if (!$('finaleScreen').hidden && !document.hidden) {
+    FX.renderFinale($('dialog').open ? 0 : dt, finaleCanvas);
   }
   requestAnimationFrame(frame);
 }
@@ -2757,7 +3586,9 @@ async function fire(event) {
     if (game !== round) return;
     farmerMood('idle');
     round.phase = 'solved';
-    $('nextQuestion').textContent = round.questionIndex + 1 === round.limit ? 'Ôn cuối màn →' : 'Câu tiếp theo →';
+    $('nextQuestion').textContent = round.questionIndex + 1 === round.limit
+      ? (triggersFinaleOnClear(round.index) ? 'Xem pháo hoa kết màn →' : 'Ôn cuối màn →')
+      : 'Câu tiếp theo →';
     $('nextQuestion').hidden = false;
     return;
   }
@@ -2813,12 +3644,18 @@ function next() {
   if (!game) return;
   if (game.phase === 'over') { startStage(game.index); return; }
   if (game.phase === 'review') { stageReview(); return; }
+  if (game.phase === 'finale') { showFinale(true); return; }
   if (game.phase !== 'solved') return;
   Voice.stop();
   if (game.questionIndex + 1 < game.limit) { game.questionIndex++; startPass(); return; }
-  game.phase = 'review';
+  const showGrandFinale = triggersFinaleOnClear(game.index);
   won.add(game.index);
   save();
+  if (showGrandFinale) {
+    showFinale(true);
+    return;
+  }
+  game.phase = 'review';
   stageReview();
 }
 
@@ -2902,7 +3739,8 @@ function stageReview() {
   }
   const actions = build('div', '', 'dialog-actions');
   if (!finished) actions.append(button('Qua màn ' + (round.index + 2) + ' →', () => startStage(round.index + 1), 'primary'));
-  actions.append(button('Về trang đầu', goHome, finished ? 'primary' : 'ghost'), button('Chơi lại màn', () => startStage(round.index)));
+  if (finished || all) actions.append(button('Xem màn pháo hoa', () => showFinale(true), finished ? 'primary' : 'ghost'));
+  actions.append(button('Về trang đầu', goHome), button('Chơi lại màn', () => startStage(round.index)));
   openDialog(
     'review',
     `MÀN ${round.index + 1} · ${stage.name.toLocaleUpperCase('vi-VN')}`,
@@ -3004,6 +3842,15 @@ function showSettings() {
 }
 
 $('navHome').addEventListener('click', goHome);
+$('homeFinale').addEventListener('click', () => showFinale(false));
+$('finaleReplay').addEventListener('click', () => { Voice.unlock(); FX.startFinale(finaleCanvas); });
+$('finaleReview').addEventListener('click', () => { if (game) stageReview(); });
+$('finaleRestart').addEventListener('click', () => startStage(0));
+$('finaleHome').addEventListener('click', goHome);
+$('finaleStage').addEventListener('pointerdown', e => {
+  Voice.unlock(e);
+  FX.fireFinaleAt(e.clientX, e.clientY, finaleCanvas);
+});
 $('helpButton').addEventListener('click', () => showInstructions());
 $('homeHelp').addEventListener('click', () => showInstructions());
 $('homeVocab').addEventListener('click', showAllVocab);
