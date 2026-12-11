@@ -1336,7 +1336,7 @@ body {
         </a>
         <a class="level-card level-4" href="?hsk=4">
           <span class="level-han-ghost" lang="zh-Hans" aria-hidden="true">肆</span>
-          <div><span class="level-title-row"><h3>HSK 4</h3><span class="level-chop" lang="zh-Hans" aria-hidden="true">肆</span></span><p>Luyện đọc và vận dụng từ vựng</p><span class="game-count" id="count-4">6 trò chơi</span></div>
+          <div><span class="level-title-row"><h3>HSK 4</h3><span class="level-chop" lang="zh-Hans" aria-hidden="true">肆</span></span><p>Luyện đọc và vận dụng từ vựng</p><span class="game-count" id="count-4">7 trò chơi</span></div>
           <span class="level-arrow" aria-hidden="true">→</span>
         </a>
       </div>
@@ -1517,7 +1517,7 @@ body {
     </section>
     <section class="library level-4" aria-label="Trò chơi HSK 4">
       <div class="library-tools">
-        <p class="library-count" id="game-count" role="status">6 trò chơi</p>
+        <p class="library-count" id="game-count" role="status">7 trò chơi</p>
         <div class="game-search">
         <label class="visually-hidden" for="game-query">Tìm theo tên trò chơi hoặc số bài</label>
         <input type="search" id="game-query" placeholder="Tìm trò chơi hoặc bài học" autocomplete="off">
@@ -1574,6 +1574,15 @@ body {
         <div class="game-card-body">
           <div class="lesson">Bài 6</div>
           <h2>Đấu trường chữ Hán</h2>
+          <span class="play-label">Chơi ngay <span class="arrow" aria-hidden="true">→</span></span>
+        </div>
+      </a>
+    </li><li class="game-card" data-game data-lesson="">
+      <a href="./h4/b6bh4.html" aria-label="Chơi Thất bại HSK là mẹ đập con · 失败是母亲打你的, Game mở rộng 1">
+        <div class="game-cover game-cover-custom" style="--game-cover: url('./h4/b6bh4-cover.jpg')" aria-hidden="true"></div>
+        <div class="game-card-body">
+          <div class="lesson">Game mở rộng 1</div>
+          <h2>Thất bại HSK là mẹ đập con · 失败是母亲打你的</h2>
           <span class="play-label">Chơi ngay <span class="arrow" aria-hidden="true">→</span></span>
         </div>
       </a>
@@ -2985,6 +2994,9 @@ const gameLabels = {
   'b5h4.html': ['PAC • WORD', 'PAC • WORD', 'me-cung'],
   'b6h4.html': ['Hán ngữ MMA', 'Đấu trường chữ Hán', 'dau-truong'],
 };
+const gameBadges = {
+  'b6bh4.html': 'Game mở rộng 1',
+};
 
 const sitePages = new Set(['index.html', 'hsk3.html', 'hsk4.html', 'chau-ngoc.html', 'phong-than-bang.html']);
 const knownThemes = new Set([
@@ -3099,10 +3111,12 @@ async function gameDetails(path) {
     .replace(/\s+/g, ' ').replaceAll('&amp;', '&').trim();
   const metaTitle = readMeta(header, 'game-title');
   const metaTheme = readMeta(header, 'game-theme').toLowerCase();
+  const metaBadge = readMeta(header, 'game-label');
   const metaLesson = lessonNumber(readMeta(header, 'game-lesson'))
     ?? (Number.isInteger(Number(readMeta(header, 'game-lesson'))) && Number(readMeta(header, 'game-lesson')) > 0 ? Number(readMeta(header, 'game-lesson')) : null);
   const filename = basename(path).toLowerCase();
   const label = Object.hasOwn(gameLabels, filename) ? gameLabels[filename] : null;
+  const badge = metaBadge || (Object.hasOwn(gameBadges, filename) ? gameBadges[filename] : '');
   const fallbackTitle = basename(path).toLowerCase() === 'index.html' ? basename(dirname(path)) : basename(path, extname(path));
   let title = metaTitle || rawTitle || fallbackTitle;
   let theme = null;
@@ -3120,7 +3134,7 @@ async function gameDetails(path) {
   }
   const coverSource = await findCustomCover(path);
   const detectedLesson = metaLesson ?? lessonNumber(rawTitle);
-  return { title, theme, autoCover, coverSource, detectedLesson };
+  return { title, theme, autoCover, coverSource, detectedLesson, badge };
 }
 
 function folderLevel(name) {
@@ -3188,7 +3202,7 @@ for (const { folder, level } of levelFolders) {
 
 for (const game of games) {
   const details = await gameDetails(game.path);
-  game.lesson = game.lesson ?? details.detectedLesson;
+  game.lesson = details.badge ? null : (game.lesson ?? details.detectedLesson);
   Object.assign(game, details);
   game.href = `./${game.path.split('/').map(encodeURIComponent).join('/')}`;
 }
@@ -3196,7 +3210,7 @@ games.sort((first, second) => {
   const firstLesson = first.lesson ?? Infinity;
   const secondLesson = second.lesson ?? Infinity;
   if (firstLesson !== secondLesson) return firstLesson - secondLesson;
-  return first.title.localeCompare(second.title, 'vi', { numeric: true });
+  return (first.badge || first.title).localeCompare(second.badge || second.title, 'vi', { numeric: true });
 });
 
 await rm(output, { recursive: true, force: true });
@@ -3214,7 +3228,7 @@ for (const game of games) {
 }
 await writeFile(
   join(output, assetFolder, 'games.json'),
-  JSON.stringify(games.map(({ level, lesson, title, href, theme, coverUrl }) => ({ level, lesson, title, href, theme, coverUrl: coverUrl ?? null })), null, 2) + '\n'
+  JSON.stringify(games.map(({ level, lesson, badge, title, href, theme, coverUrl }) => ({ level, lesson, badge: badge || null, title, href, theme, coverUrl: coverUrl ?? null })), null, 2) + '\n'
 );
 const original = await readFile(join(root, 'index.html'), 'utf8');
 const readingPattern = /<script id="daily-readings" type="application\/json">([\s\S]*?)<\/script>/;
@@ -3334,21 +3348,21 @@ for (const [url, type, payload] of shell.matchAll(/data:(font\/woff2|font\/woff|
 }
 for (const [dataUrl, path] of dataUrls) shell = shell.replaceAll(dataUrl, path);
 
-function card({ title, href, lesson, level, theme, coverUrl, autoCover }) {
-  const lessonLabel = lesson ? `Bài ${lesson}` : '';
+function card({ title, href, lesson, badge, level, theme, coverUrl, autoCover }) {
+  const lessonLabel = badge || (lesson ? `Bài ${lesson}` : '');
   let coverHtml;
   if (coverUrl) {
     coverHtml = `<div class="game-cover game-cover-custom" style="--game-cover: url('${escapeHtml(coverUrl)}')" aria-hidden="true"></div>`;
   } else if (autoCover) {
-    coverHtml = `<div class="game-cover cover-thu-vien game-cover-auto" aria-hidden="true"><div class="auto-cover-plaque"><span class="auto-cover-han" lang="zh-Hans">${chineseLesson(lesson)}</span><span class="auto-cover-sub">HSK ${level}${lessonLabel ? ` · ${lessonLabel}` : ''}</span></div></div>`;
+    coverHtml = `<div class="game-cover cover-thu-vien game-cover-auto" aria-hidden="true"><div class="auto-cover-plaque"><span class="auto-cover-han" lang="zh-Hans">${chineseLesson(lesson)}</span><span class="auto-cover-sub">HSK ${level}${lessonLabel ? ` · ${escapeHtml(lessonLabel)}` : ''}</span></div></div>`;
   } else {
     coverHtml = `<div class="game-cover cover-${theme}" aria-hidden="true"></div>`;
   }
   return `<li class="game-card" data-game data-lesson="${lesson ?? ''}">
-      <a href="${escapeHtml(href)}" aria-label="Chơi ${escapeHtml(title)}${lessonLabel ? `, ${lessonLabel}` : ''}">
+      <a href="${escapeHtml(href)}" aria-label="Chơi ${escapeHtml(title)}${lessonLabel ? `, ${escapeHtml(lessonLabel)}` : ''}">
         ${coverHtml}
         <div class="game-card-body">
-          ${lessonLabel ? `<div class="lesson">${lessonLabel}</div>` : ''}
+          ${lessonLabel ? `<div class="lesson">${escapeHtml(lessonLabel)}</div>` : ''}
           <h2>${escapeHtml(title)}</h2>
           <span class="play-label">Chơi ngay <span class="arrow" aria-hidden="true">→</span></span>
         </div>
