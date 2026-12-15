@@ -86,25 +86,33 @@ function syncBulletLights() {
 
 // --- Persistent 007 Agent Progress ---
 const STORE_KEY = "mat_vu_han_ngu_007_v2";
-let progress = { done: [], wrong: [] };
+let progress = { done: [], wrong: [], wrongHistory: [] };
 try {
   const raw = localStorage.getItem(STORE_KEY);
   if (raw) {
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed.done)) progress.done = parsed.done;
     if (Array.isArray(parsed.wrong)) progress.wrong = parsed.wrong;
+    if (Array.isArray(parsed.wrongHistory)) progress.wrongHistory = parsed.wrongHistory;
   }
 } catch (_) {}
+let justClearedCampaign = false;
+function isCampaignFullyCleared() {
+  return progress.done.length >= QUESTIONS.length;
+}
 function saveProgress() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(progress)); } catch (_) {}
 }
 function markDone(qId) {
+  const wasCleared = isCampaignFullyCleared();
   if (!progress.done.includes(qId)) progress.done.push(qId);
   progress.wrong = progress.wrong.filter((x) => x !== qId);
+  justClearedCampaign = !wasCleared && isCampaignFullyCleared();
   saveProgress();
 }
 function markWrong(qId) {
   if (!progress.wrong.includes(qId)) progress.wrong.push(qId);
+  if (!progress.wrongHistory.includes(qId)) progress.wrongHistory.push(qId);
   saveProgress();
 }
 
@@ -287,6 +295,20 @@ function renderMissionSelect() {
   btnWrong.textContent = `🎯 Ôn câu sai (${wrongCnt})`;
   btnWrong.style.opacity = wrongCnt > 0 ? "1" : "0.55";
 
+  // Strictly lock Ending Finale until ALL 30/30 missions are won!
+  const btnEnd = document.getElementById("btn-show-ending");
+  const unlocked = isCampaignFullyCleared();
+  if (btnEnd) {
+    btnEnd.disabled = !unlocked;
+    btnEnd.classList.toggle("btn-locked-ending", !unlocked);
+    btnEnd.textContent = unlocked
+      ? "🎬 Xem kết phim 007"
+      : `🔒 Kết phim (${progress.done.length}/${QUESTIONS.length})`;
+    btnEnd.title = unlocked
+      ? "Xem lại màn kết chiến dịch 007"
+      : "Chiến thắng đủ 30/30 nhiệm vụ để mở khóa ảnh kết phim!";
+  }
+
   stageTabsEl.innerHTML = "";
   [1, 2, 3].forEach((sid) => {
     const sm = STAGE_META[sid];
@@ -370,15 +392,25 @@ function openGlossaryModal() {
 }
 
 function openEndingModal() {
+  // Strictly locked until the player has won ALL 30/30 missions!
+  if (!isCampaignFullyCleared()) return;
   document.getElementById("notebook-modal").classList.remove("show");
   selectScreen.classList.remove("show");
   const doneCount = progress.done.length;
-  const wrongCount = progress.wrong.length;
+  const reviewIds = Array.from(new Set([...progress.wrong, ...progress.wrongHistory]))
+    .filter((id) => id >= 1 && id <= QUESTIONS.length)
+    .sort((a, b) => a - b);
+  const reviewHtml = reviewIds.length > 0
+    ? reviewIds.map((id) => {
+        const q = QUESTIONS[id - 1];
+        return `<span style="display:inline-block; margin:1px 3px 1px 0; padding:1px 7px; border-radius:6px; background:rgba(234,184,106,0.16); border:1px solid rgba(234,184,106,0.38);">Câu ${String(id).padStart(2, "0")} · <strong class="hanzi" lang="zh-Hans" style="color:#ffe49c;">${q.answer}</strong></span>`;
+      }).join(" ")
+    : `<span style="color:#7ef0c2; font-weight:700;">Không có bài sai — xuất sắc 100%!</span>`;
+
   document.getElementById("ending-stats").innerHTML = `
-    <div><strong>Tiến độ chiến dịch 007:</strong> ${doneCount}/${QUESTIONS.length} nhiệm vụ đã hoàn thành (Việt Nam · Hoa Kỳ · Ai Cập)</div>
-    <div><strong>Từ vựng còn vướng cần ôn thêm:</strong> ${wrongCount > 0 ? progress.wrong.map((id) => `<span class="hanzi" lang="zh-Hans" style="color:#ffe6aa; font-weight:800;">${QUESTIONS[id - 1].answer}</span>`).join(" · ") : "Không có — xuất sắc 100%!"}</div>
+    <div class="st-row"><span class="st-lbl">Tiến độ:</span><span><strong>${doneCount}/${QUESTIONS.length}</strong> nhiệm vụ đã hoàn thành (Việt Nam · Hoa Kỳ · Ai Cập)</span></div>
+    <div class="st-row" style="margin-top:5px;"><span class="st-lbl">Từ vựng cần ôn · Bài sai:</span><span>${reviewHtml}</span></div>
   `;
-  document.getElementById("btn-end-review").style.display = wrongCount > 0 ? "inline-flex" : "none";
   document.getElementById("ending-modal").classList.add("show");
 }
 
@@ -393,9 +425,12 @@ document.getElementById("btn-open-select").onclick = () => { audio.unlock(); sho
 document.getElementById("btn-open-glossary").onclick = () => { audio.unlock(); openGlossaryModal(); };
 document.getElementById("btn-title-music").onclick = () => { audio.toggleMusic(); syncAudioButtons(); };
 document.getElementById("btn-back-title").onclick = showTitleScreen;
-document.getElementById("btn-show-ending").onclick = () => { audio.unlock(); openEndingModal(); };
+document.getElementById("btn-show-ending").onclick = () => {
+  if (!isCampaignFullyCleared()) return;
+  audio.unlock();
+  openEndingModal();
+};
 document.getElementById("btn-review-wrong").onclick = startWrongReview;
-document.getElementById("btn-end-review").onclick = () => { document.getElementById("ending-modal").classList.remove("show"); startWrongReview(); };
 document.getElementById("btn-end-select").onclick = () => showSelectScreen(3);
 document.getElementById("btn-end-home").onclick = showTitleScreen;
 document.getElementById("btn-brand-home").onclick = showTitleScreen;
@@ -982,7 +1017,15 @@ function advanceAfterWinCutscene() {
   document.body.classList.remove("bullettime", "pharaoh-cam");
   document.getElementById("bt-bar").classList.remove("show");
   renderDialogue(true);
-  openNotebook();
+  // Auto-display the MIB 007 Ending Finale the instant Mission 30 is won AND all 30/30 missions are cleared
+  // (or the exact moment the player wins their final remaining mission to hit 30/30)!
+  const shouldAutoShowEnding = isCampaignFullyCleared() && (currentQ().id === QUESTIONS.length || justClearedCampaign);
+  justClearedCampaign = false;
+  if (shouldAutoShowEnding) {
+    openEndingModal();
+  } else {
+    openNotebook();
+  }
 }
 
 function openNotebook() {
@@ -991,16 +1034,22 @@ function openNotebook() {
   const body = document.getElementById("notebook-body");
   const isStageEnd = q.id === 10 || q.id === 20 || q.id === 30;
   const isFinalMission = q.id === QUESTIONS.length;
+  const allCleared = isCampaignFullyCleared();
+  const remainingCount = Math.max(0, QUESTIONS.length - progress.done.length);
 
   let nextLabel = `Sang Câu ${String(q.id + 1).padStart(2, "0")} →`;
   if (reviewQueue) {
     const pos = reviewQueue.indexOf(state.qIndex);
     nextLabel = pos >= 0 && pos < reviewQueue.length - 1 ? "Sang câu ôn tiếp →" : "Hoàn tất lượt ôn ✓";
   } else if (isFinalMission) {
-    nextLabel = "🎬 Xem kết phim 007 →";
+    nextLabel = allCleared ? "🎬 Xem kết phim 007 →" : `📂 Còn ${remainingCount} màn chưa xong →`;
   } else if (isStageEnd) {
     nextLabel = `✈️ Bay sang ${STAGE_META[q.stage + 1].country} (Câu ${q.id + 1}) →`;
   }
+
+  const stageBannerText = isFinalMission && !allCleared
+    ? `Bạn đã vượt qua Câu 30! Còn ${remainingCount}/${QUESTIONS.length} nhiệm vụ chưa hoàn thành — chiến thắng đủ 30/30 màn để tự động mở khóa ảnh kết phim 007!`
+    : sm.endingLine;
 
   body.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
@@ -1009,7 +1058,7 @@ function openNotebook() {
     </div>
     <h2 class="hanzi" lang="zh-Hans">${q.keyPhrase}</h2>
     <p style="margin:6px 0 10px; font-size:14px; line-height:1.58;">${q.note}</p>
-    ${isStageEnd ? `<div style="padding:10px 12px; border-radius:10px; background:#141d2b; color:#ffe6aa; font-size:13px; font-weight:700; margin-bottom:10px;">${sm.endingLine}</div>` : ""}
+    ${isStageEnd ? `<div style="padding:10px 12px; border-radius:10px; background:#141d2b; color:#ffe6aa; font-size:13px; font-weight:700; margin-bottom:10px;">${stageBannerText}</div>` : ""}
     <details open>
       <summary>Pinyin và nghĩa hai lượt thoại</summary>
       <p style="margin:6px 0;"><b>A:</b> <span class="hanzi" lang="zh-Hans">${q.a.replace(/（\s*）/g, `<b>${q.answer}</b>`)}</span><br/><i>${q.aPy}</i><br/>${q.aVi}</p>
@@ -1040,8 +1089,10 @@ function openNotebook() {
       else { reviewQueue = null; showSelectScreen(q.stage); }
       return;
     }
-    if (isFinalMission) openEndingModal();
-    else startMission(state.qIndex + 1, true);
+    if (isFinalMission) {
+      if (allCleared) openEndingModal();
+      else showSelectScreen(1);
+    } else startMission(state.qIndex + 1, true);
   };
 }
 

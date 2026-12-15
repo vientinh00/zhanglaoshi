@@ -148,7 +148,7 @@ export const STAGE_META = {
     zoom: 15, scopeFov: 4.7, swayBase: 0.0054, timeLimit: 50, targetCount: 4,
     gunLabel: "Lạc đà 3D / Bão cát / Dao 1001 Đêm",
     accent: "#f59e0b",
-    endingLine: "谢谢你，让这个世界更和平了一点。 — Cảm ơn bạn đã làm thế giới này hòa bình hơn một chút."
+    endingLine: "谢谢你，为世界的和平而行动。 — Cảm ơn bạn đã hành động vì hòa bình thế giới."
   }
 };
 
