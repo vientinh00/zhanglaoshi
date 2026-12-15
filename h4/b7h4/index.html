@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mật vụ Hán ngữ · Điệp vụ 007 (3D Sniper · 3 Quốc gia · 30 Nhiệm vụ)</title>
+  <meta name="game-title" content="Mật vụ Hán ngữ" />
+  <meta name="game-lesson" content="7" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400&family=Noto+Sans+SC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js",
+        "three/addons/": "./vendor/three/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #080b10;
+      --obsidian: rgba(11, 15, 22, 0.90);
+      --gold: #eab86a;
+      --gold-bright: #ffe6aa;
+      --parchment: #f6f0e1;
+      --ink: #17231e;
+      --crimson: #e03f54;
+      --cyan: #5eead4;
+      --font-vi: "Be Vietnam Pro", "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif;
+      --font-zh: "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      --font-num: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--parchment);
+      font-family: var(--font-vi);
+      -webkit-font-smoothing: antialiased;
+      user-select: none; -webkit-user-select: none;
+    }
+    .hanzi, [lang="zh-Hans"] { font-family: var(--font-zh); letter-spacing: 0.02em; }
+
+    #canvas-wrap { position: fixed; inset: 0; touch-action: none; cursor: grab; }
+    #canvas-wrap:active { cursor: grabbing; }
+    body.scoped #canvas-wrap { cursor: crosshair; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Loader & Drop */
+    #loader-veil {
+      position: fixed; inset: 0; z-index: 120;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+      background: radial-gradient(circle at 50% 45%, #161d29 0%, #07090e 100%);
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+    #loader-veil.hide { display: none; }
+
+    /* ============================================================
+       007 JAMES BOND GUN-BARREL TITLE SCREEN ("MẬT VỤ HÁN NGỮ")
+       Upper window showcases the live 3D 007 Gun firing 3D "HSK";
+       sleek Bond glass card sits cleanly below with ZERO overlap!
+       ============================================================ */
+    #title-screen {
+      position: fixed; inset: 0; z-index: 95;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      padding: 18px 20px clamp(16px, 3.6vh, 38px);
+      background:
+        radial-gradient(ellipse 84vmin 38vmin at 50% 23%, rgba(16, 22, 34, 0.04) 0%, rgba(8, 12, 18, 0.36) 58%, rgba(5, 7, 11, 0.88) 100%);
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+    #title-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    #barrel-svg {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; opacity: 0.58;
+      animation: barrelSpin 38s linear infinite;
+    }
+    @keyframes barrelSpin { from { transform: rotate(0deg) scale(1.06); } to { transform: rotate(360deg) scale(1.06); } }
+
+    .bond-card {
+      position: relative; z-index: 2;
+      max-width: 680px; width: 100%;
+      padding: 22px 28px 24px;
+      border-radius: 20px;
+      background: linear-gradient(160deg, rgba(12, 17, 26, 0.84) 0%, rgba(7, 10, 16, 0.93) 100%);
+      border: 1.5px solid rgba(234, 184, 106, 0.62);
+      box-shadow: 0 24px 72px rgba(0, 0, 0, 0.82), inset 0 0 36px rgba(234, 184, 106, 0.09);
+      backdrop-filter: blur(12px);
+      text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .bond-emblem-row {
+      display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+      margin-bottom: 0;
+    }
+    .bond-gun-svg {
+      width: min(330px, 84vw); height: auto; display: block;
+      filter: drop-shadow(0 4px 16px rgba(234, 184, 106, 0.42));
+    }
+    @keyframes hskPulse {
+      0%, 100% { opacity: 0.86; transform: translateX(0px); }
+      50% { opacity: 1; transform: translateX(3px); }
+    }
+    .svg-hsk-shot { animation: hskPulse 1.8s ease-in-out infinite; }
+    .bond-title {
+      margin: 2px 0 0;
+      font-size: clamp(30px, 4.5vw, 48px);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      line-height: 1.08;
+      background: linear-gradient(180deg, #fff8de 0%, #eab86a 56%, #b57d2c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 10px 28px rgba(234, 184, 106, 0.20);
+    }
+    .bond-quote {
+      margin: 2px auto 0;
+      max-width: 600px;
+      padding: 9px 18px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, rgba(234, 184, 106, 0.06), rgba(234, 184, 106, 0.18), rgba(234, 184, 106, 0.06));
+      border-left: 3px solid var(--gold-bright);
+      border-right: 3px solid var(--gold-bright);
+      font-size: clamp(14px, 1.75vw, 17.5px);
+      font-weight: 800;
+      font-style: italic;
+      color: #fff3cf;
+      line-height: 1.45;
+      letter-spacing: 0.015em;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
+    }
+    .bond-sub {
+      font-family: var(--font-vi);
+      font-size: 14px; font-weight: 500; color: #dce5f0;
+      line-height: 1.58; margin: 0 auto 6px; max-width: 580px;
+      letter-spacing: 0.01em;
+    }
+    .bond-sub strong { font-weight: 800; color: #fff6dc; }
+    .bond-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
+    .btn-bond-primary {
+      padding: 14px 28px; border-radius: 999px; border: none;
+      background: linear-gradient(135deg, #ffe29e 0%, #eab86a 55%, #c78b36 100%);
+      color: #141008; font-family: var(--font-vi); font-size: 14.5px; font-weight: 900;
+      letter-spacing: 0.04em; cursor: pointer;
+      box-shadow: 0 12px 32px rgba(234, 184, 106, 0.38);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .btn-bond-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 38px rgba(234, 184, 106, 0.55); }
+    .btn-bond-sec {
+      padding: 13px 20px; border-radius: 999px;
+      border: 1.5px solid rgba(234, 184, 106, 0.52);
+      background: rgba(20, 27, 38, 0.85); color: var(--gold-bright);
+      font-family: var(--font-vi); font-size: 13.5px; font-weight: 800; cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .btn-bond-sec:hover { background: rgba(234, 184, 106, 0.18); border-color: var(--gold-bright); }
+
+    /* ============================================================
+       007 CLASSIFIED DOSSIER MISSION SELECT SCREEN (3 COUNTRIES · 30 MISSIONS)
+       ============================================================ */
+    #select-screen {
+      position: fixed; inset: 0; z-index: 90;
+      display: none; flex-direction: column; align-items: center;
+      padding: 20px 18px 24px;
+      background: rgba(7, 10, 15, 0.93);
+      backdrop-filter: blur(12px);
+      overflow-y: auto;
+    }
+    #select-screen.show { display: flex; }
+    .dossier-shell { width: 100%; max-width: 1120px; display: flex; flex-direction: column; gap: 16px; }
+    .dossier-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding-bottom: 12px; border-bottom: 1px solid rgba(234, 184, 106, 0.32);
+    }
+    .stage-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .stage-tab {
+      text-align: left; padding: 14px 16px; border-radius: 14px; cursor: pointer;
+      background: rgba(18, 24, 34, 0.88); border: 1.5px solid rgba(234, 184, 106, 0.25);
+      color: var(--parchment); font-family: var(--font-vi);
+      transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+    }
+    .stage-tab:hover { border-color: var(--gold); transform: translateY(-2px); }
+    .stage-tab.active {
+      background: linear-gradient(145deg, rgba(234, 184, 106, 0.22) 0%, rgba(18, 24, 34, 0.96) 100%);
+      border-color: var(--gold-bright);
+      box-shadow: 0 10px 30px rgba(234, 184, 106, 0.18);
+    }
+    .mission-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(198px, 1fr)); gap: 10px; }
+    .mission-card {
+      text-align: left; padding: 12px 13px; border-radius: 12px; cursor: pointer;
+      background: rgba(17, 23, 33, 0.92); border: 1px solid rgba(234, 184, 106, 0.26);
+      color: var(--parchment); font-family: var(--font-vi);
+      display: flex; flex-direction: column; gap: 6px;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .mission-card:hover { transform: translateY(-2px); border-color: var(--gold-bright); background: rgba(28, 37, 52, 0.96); }
+    .mission-card.done { border-color: rgba(94, 234, 212, 0.55); }
+    .mission-card.special-pharaoh {
+      border-color: #f5c44e;
+      background: linear-gradient(145deg, rgba(245, 196, 78, 0.20) 0%, rgba(22, 26, 38, 0.95) 100%);
+    }
+    .m-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; }
+    .m-meta { display: flex; flex-wrap: wrap; gap: 5px; font-size: 11px; color: #c7d4e2; }
+    .m-chip { padding: 2px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
+
+    /* ============================================================
+       IN-GAME HUD VISIBILITY & LAYOUT
+       ============================================================ */
+    body.in-menu #hud-top, body.in-menu #hud-bottom, body.in-menu #intro-guide,
+    body.scoped #hud-bottom, body.scoped #intro-guide,
+    body.bullettime #hud-top, body.bullettime #hud-bottom, body.bullettime #intro-guide,
+    body.mob-attack #hud-top, body.mob-attack #hud-bottom, body.mob-attack #intro-guide,
+    body.pharaoh-cam #hud-top, body.pharaoh-cam #hud-bottom, body.pharaoh-cam #intro-guide,
+    body.hud-hidden #hud-top, body.hud-hidden #hud-bottom, body.hud-hidden #intro-guide {
+      opacity: 0; pointer-events: none; visibility: hidden;
+    }
+
+    body.scoped #hud-top { z-index: 44; padding-top: 56px; }
+    body.scoped #hud-top-bar { display: none; }
+    body.scoped #brief-card { opacity: 0; pointer-events: none; transform: translateY(-10px); visibility: hidden; }
+    body.scoped.peek-brief #brief-card {
+      opacity: 1; pointer-events: auto; transform: translateY(0); visibility: visible;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.82), 0 0 0 2px rgba(234, 184, 106, 0.72);
+    }
+
+    #hud-top, #hud-top-bar, #brief-card, #hud-bottom, #intro-guide { transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s; }
+
+    #btn-show-hud {
+      position: fixed; top: 14px; right: 14px; z-index: 65; display: none;
+      padding: 7px 12px; border-radius: 9px; background: var(--obsidian);
+      border: 1px solid rgba(234, 184, 106, 0.45); color: var(--gold-bright);
+      font-family: var(--font-vi); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    body.hud-hidden #btn-show-hud { display: inline-flex; }
+
+    #hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 38;
+      padding: 10px 14px 0; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    #hud-top-bar {
+      width: 100%; max-width: 1360px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap;
+      pointer-events: auto;
+    }
+    .pill-group { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }
+    select#q-select.pill { max-width: min(310px, 38vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .brand-pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 6px;
+      border-radius: 10px; background: var(--obsidian);
+      border: 1px solid rgba(234, 184, 106, 0.46); cursor: pointer;
+    }
+    .seal {
+      display: grid; place-items: center; width: 32px; height: 26px; border-radius: 6px;
+      background: var(--gold); color: #12100a; font-weight: 900; font-size: 12px; letter-spacing: 0.04em;
+    }
+    .brand-title { font-size: 13px; font-weight: 900; line-height: 1.1; color: var(--gold-bright); }
+    .brand-sub { font-size: 10.5px; font-weight: 600; color: #ccd6e2; }
+
+    .pill, select.pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 9px;
+      font-family: var(--font-vi); font-size: 11.5px; font-weight: 700;
+      background: var(--obsidian); border: 1px solid rgba(234, 184, 106, 0.30);
+      color: var(--parchment);
+    }
+    select.pill option, select.pill optgroup { background: #101620; color: #f6f0e1; }
+    .pill-btn { cursor: pointer; transition: border-color 0.14s ease, background 0.14s ease; }
+    .pill-btn:hover { border-color: var(--gold); }
+    .pill-btn.active { background: rgba(234, 184, 106, 0.24); border-color: var(--gold); color: var(--gold-bright); }
+    .bench-mono { font-family: var(--font-num); font-size: 11px; color: #9be7c7; }
+    .seg { display: inline-flex; padding: 2px; border-radius: 9px; background: var(--obsidian); border: 1px solid rgba(234, 184, 106, 0.30); }
+    .seg-btn { border: none; background: transparent; color: #a7b8c9; font-family: var(--font-vi); font-size: 10.5px; font-weight: 800; padding: 4px 7px; border-radius: 6px; cursor: pointer; }
+    .seg-btn.on { background: var(--gold); color: #141008; }
+
+    /* Dialogue Brief Card aligned cleanly top-left so center landmarks (Statue of Liberty, Pyramids, Ngọ Môn) stay 100% unobstructed! */
+    #brief-card {
+      width: 100%; max-width: 520px; align-self: flex-start; margin-left: max(0px, calc((100% - 1360px) * 0.5));
+      pointer-events: auto;
+      background: rgba(246, 240, 225, 0.92); color: var(--ink);
+      border: 1px solid rgba(118, 92, 50, 0.55); border-left: 4px solid #b58038;
+      border-radius: 11px; padding: 6px 12px 7px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+    }
+    .brief-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 3px; flex-wrap: wrap; }
+    .eyebrow { font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #6b532d; }
+    .timer-row { display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 900; color: #7a4f1d; }
+    .timer-row.warn { color: #c45d14; }
+    .timer-row.danger { color: #c81e34; }
+    .timer-track { width: 76px; height: 6px; border-radius: 99px; background: rgba(27, 48, 39, 0.16); overflow: hidden; }
+    .timer-fill { height: 100%; width: 100%; background: #c58832; transition: width 0.2s linear, background 0.2s ease; }
+    .dlg-line { display: flex; align-items: baseline; gap: 8px; font-size: clamp(14.5px, 1.55vw, 18.5px); font-weight: 700; line-height: 1.38; color: #16241d; }
+    .who { font-size: 11px; font-weight: 900; color: #7c6138; flex: 0 0 16px; }
+    .blank { display: inline-block; min-width: 2.2em; border-bottom: 2.5px solid #a87b3c; text-align: center; color: #9e5312; font-weight: 900; margin: 0 3px; }
+
+    /* Intro Control Guide Card */
+    #intro-guide {
+      position: fixed; left: 18px; bottom: 82px; z-index: 42;
+      width: min(460px, calc(100vw - 36px));
+      max-height: calc(100vh - 260px); overflow-y: auto;
+      padding: 12px 15px 13px; border-radius: 14px;
+      background: rgba(11, 16, 24, 0.95);
+      border: 1.5px solid rgba(234, 184, 106, 0.68);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+      pointer-events: auto;
+    }
+    #intro-guide.hidden { display: none !important; }
+    .guide-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .guide-title { font-size: 13px; font-weight: 800; color: var(--gold-bright); }
+    .guide-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 12px; line-height: 1.45; color: #e2e8f0; }
+    .guide-list li { display: flex; align-items: flex-start; gap: 8px; }
+    .kbd {
+      display: inline-block; flex: 0 0 auto; padding: 1px 7px; border-radius: 6px;
+      background: rgba(234, 184, 106, 0.20); border: 1px solid rgba(234, 184, 106, 0.55);
+      color: var(--gold-bright); font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .guide-foot { margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(234, 184, 106, 0.22); font-size: 11.5px; color: #9be7c7; line-height: 1.4; }
+    .btn-guide-ok { padding: 6px 13px; border-radius: 999px; border: none; background: var(--gold); color: #141008; font-family: var(--font-vi); font-size: 11.5px; font-weight: 900; cursor: pointer; }
+
+    /* Bottom Bar */
+    #hud-bottom {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      padding: 14px 18px 16px;
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+      background: linear-gradient(0deg, rgba(8, 12, 18, 0.94) 0%, rgba(8, 12, 18, 0.45) 70%, transparent 100%);
+      pointer-events: none;
+    }
+    #hud-bottom > * { pointer-events: auto; }
+    .loc-tag { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--gold-bright); display: block; }
+    .scene-h1 { margin: 2px 0 2px; font-size: clamp(18px, 2.1vw, 24px); font-weight: 900; line-height: 1.15; color: var(--parchment); }
+    .weapon-strip { font-size: 12px; font-weight: 700; color: #b8d8e8; }
+    .action-cluster { display: flex; align-items: center; gap: 8px; }
+    #btn-open-scope {
+      padding: 11px 17px; border-radius: 999px; border: 1.5px solid var(--gold);
+      background: var(--gold); color: #161108; font-family: var(--font-vi); font-size: 13px; font-weight: 900; cursor: pointer;
+      box-shadow: 0 8px 24px rgba(234, 184, 106, 0.35);
+    }
+    #btn-hold-aim {
+      display: inline-flex; align-items: center; gap: 7px; padding: 11px 17px; border-radius: 999px;
+      border: 1.5px solid rgba(255, 224, 168, 0.48);
+      background: linear-gradient(135deg, #e03f54 0%, #9b1d2f 100%); color: #fff;
+      font-family: var(--font-vi); font-size: 13px; font-weight: 900; cursor: grab; touch-action: none;
+      box-shadow: 0 8px 24px rgba(217, 65, 86, 0.42);
+    }
+
+    /* Thought Bubbles — STRICTLY ONLY FOR FLASHY GANGSTER TARGETS INSIDE SCOPE! */
+    #thought-layer { position: fixed; inset: 0; z-index: 36; pointer-events: none; display: none; }
+    #thought-layer.show { display: block; }
+    .thought-bubble {
+      position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); will-change: transform;
+      min-width: 64px; height: 52px; padding: 0 14px; border-radius: 14px;
+      background: #feefd2; border: 2.5px solid #6b4e2b; color: #182a20;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-zh); font-size: 27px; font-weight: 900; line-height: 1;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.56);
+      transition: border-color 0.12s ease; white-space: nowrap;
+    }
+    .thought-bubble.locked {
+      border-color: #f0be73; box-shadow: 0 0 24px rgba(240, 190, 115, 0.9);
+    }
+    .thought-bubble::after {
+      content: ""; position: absolute; bottom: -8px; left: 50%; width: 10px; height: 10px;
+      margin-left: -5px; border-radius: 999px; background: #feefd2; border: 2px solid #6b4e2b;
+    }
+
+    /* 5× / 10× / 15× Optical & Thermal Infrared Sniper Scope */
+    #scope-layer { position: fixed; inset: 0; z-index: 35; pointer-events: none; display: none; }
+    #scope-layer.show { display: block; }
+    #scope-layer.mobile-mask { background: radial-gradient(circle 44vmin at 50% 50%, rgba(0, 0, 0, 0) 97%, #000000 100%); }
+    #scope-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    #scope-top-ui {
+      position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 6px; pointer-events: auto; z-index: 46;
+      max-width: calc(100vw - 16px); flex-wrap: nowrap; justify-content: center;
+    }
+    .scope-chip {
+      padding: 5px 10px; border-radius: 999px; font-family: var(--font-vi); font-size: 11.5px; font-weight: 800;
+      background: rgba(12, 18, 26, 0.94); border: 1px solid rgba(234, 184, 106, 0.58); color: var(--gold-bright); white-space: nowrap;
+    }
+    #scope-timer {
+      font-family: var(--font-num); font-size: 13px; font-weight: 900;
+      background: rgba(20, 26, 36, 0.96); border-color: #eab86a; color: #ffe6aa;
+    }
+    #scope-timer.warn { border-color: #fb923c; color: #fdba74; }
+    #scope-timer.danger {
+      background: rgba(185, 28, 44, 0.95); border-color: #ffe4ab; color: #fff;
+      animation: timerBlink 0.45s infinite alternate;
+    }
+    @keyframes timerBlink { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+    button.scope-chip { cursor: pointer; transition: background 0.14s ease, border-color 0.14s ease; }
+    button.scope-chip:hover, body.peek-brief #btn-peek-brief { background: var(--gold); color: #161108; border-color: var(--gold-bright); }
+    button.scope-chip.ir-on { background: rgba(20, 184, 166, 0.28); border-color: var(--cyan); color: var(--cyan); }
+    button.scope-chip.ir-prompt {
+      background: rgba(234, 184, 106, 0.32); border-color: #ffe6aa; color: #fff;
+      animation: timerBlink 0.55s infinite alternate;
+    }
+
+    #scope-toggle-bar {
+      position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+      display: none; align-items: center; gap: 8px; pointer-events: auto; flex-wrap: wrap; justify-content: center;
+    }
+    #scope-layer.toggle-mode #scope-toggle-bar { display: flex; }
+    #scope-layer.toggle-mode #cancel-zone { display: none; }
+    .btn-scope-fire { padding: 11px 22px; border-radius: 999px; border: none; background: var(--gold); color: #161108; font-family: var(--font-vi); font-size: 13px; font-weight: 900; cursor: pointer; }
+    .btn-scope-sec { padding: 11px 14px; border-radius: 999px; border: 1px solid rgba(234, 184, 106, 0.48); background: rgba(12, 18, 26, 0.92); color: var(--parchment); font-family: var(--font-vi); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-scope-sec.holding { background: rgba(94, 234, 212, 0.24); border-color: var(--cyan); color: var(--cyan); }
+
+    #cancel-zone {
+      position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+      width: min(350px, calc(100% - 36px)); padding: 13px 16px; border-radius: 16px;
+      text-align: center; font-size: 12.5px; font-weight: 800;
+      background: rgba(224, 63, 84, 0.24); border: 2px dashed rgba(224, 63, 84, 0.85); color: #ffc2ca;
+      transition: background 0.12s ease, transform 0.12s ease;
+    }
+    #cancel-zone.hot { background: rgba(224, 63, 84, 0.80); border-style: solid; color: #fff; transform: translateX(-50%) scale(1.04); }
+
+    /* Final 10-Second Car-Chase Clutch Alert Banner (centered cleanly above bottom buttons, zero clipping!) */
+    @keyframes chasePulse {
+      from { transform: translateX(-50%) scale(1); }
+      to { transform: translateX(-50%) scale(1.035); }
+    }
+    #chase-alert {
+      position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%); z-index: 47;
+      display: none; padding: 7px 16px; border-radius: 999px;
+      max-width: calc(100vw - 24px); text-align: center;
+      background: rgba(205, 24, 42, 0.95); border: 2px solid #ffe49c; color: #fff;
+      font-size: 12.5px; font-weight: 900; letter-spacing: 0.03em;
+      box-shadow: 0 10px 30px rgba(220, 38, 38, 0.55); pointer-events: none;
+      animation: chasePulse 0.45s infinite alternate;
+    }
+    #chase-alert.show { display: block; }
+
+    /* Bullet-Time & Question 26 Special Pharaoh Caption Bar */
+    #bt-bar {
+      position: fixed; inset: auto 0 0 0; z-index: 46; display: none;
+      align-items: flex-end; justify-content: space-between; gap: 12px;
+      padding: 46px 24px 20px; background: linear-gradient(transparent, rgba(8, 12, 18, 0.94)); pointer-events: none;
+    }
+    #bt-bar.show { display: flex; }
+    #bt-bar button { pointer-events: auto; }
+
+    /* Live 3D "Bị phát hiện & Hội đồng" Fail Cutscene */
+    #mob-fail-overlay { position: fixed; inset: 0; z-index: 48; display: none; pointer-events: none; overflow: hidden; }
+    #mob-fail-overlay.show { display: block; }
+    #mob-fail-overlay.show-card {
+      pointer-events: auto;
+      background: radial-gradient(circle at 50% 45%, rgba(45, 8, 12, 0.48), rgba(8, 8, 10, 0.90));
+      backdrop-filter: blur(4px);
+    }
+    #mob-alert-banner {
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+      padding: 10px 22px; border-radius: 999px; background: rgba(210, 32, 48, 0.94);
+      border: 2px solid #ffd49c; color: #fff; font-size: 14px; font-weight: 900; letter-spacing: 0.04em;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); animation: alertPulse 0.45s infinite alternate; white-space: nowrap;
+    }
+    @keyframes alertPulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.05); } }
+    #mob-fail-overlay.show-card #mob-alert-banner { display: none; }
+    #comic-hits { position: absolute; inset: 0; pointer-events: none; }
+    .comic-pop {
+      position: absolute; transform: translate(-50%, -50%) rotate(var(--rot, -8deg));
+      font-size: clamp(36px, 6vw, 68px); font-weight: 900; color: #ffe36e;
+      text-shadow: -3px -3px 0 #8a101d, 3px -3px 0 #8a101d, -3px 3px 0 #8a101d, 3px 3px 0 #8a101d, 0 10px 24px rgba(0,0,0,0.75);
+      animation: popImpact 0.65s ease-out forwards;
+    }
+    @keyframes popImpact {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(var(--rot, -8deg)); }
+      22% { opacity: 1; transform: translate(-50%, -50%) scale(1.18) rotate(var(--rot, -8deg)); }
+      100% { opacity: 0; transform: translate(-50%, -62%) scale(1.05) rotate(var(--rot, -8deg)); }
+    }
+    #crack-svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.15s ease; }
+    #mob-fail-overlay.cracked #crack-svg { opacity: 0.7; }
+    .mob-card-wrap {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px;
+      opacity: 0; transform: translateY(16px); pointer-events: none; transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    #mob-fail-overlay.show-card .mob-card-wrap { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .mob-card {
+      width: 100%; max-width: 540px; padding: 24px 26px; border-radius: 18px;
+      background: rgba(15, 16, 22, 0.95); border: 2px solid #e03f54;
+      box-shadow: 0 24px 68px rgba(0, 0, 0, 0.78); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+
+    /* Modals (Notebook / Glossary / Ending) */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 105; display: none; align-items: center; justify-content: center; padding: 18px;
+      background: rgba(6, 10, 15, 0.84); backdrop-filter: blur(10px);
+    }
+    .modal-backdrop.show { display: flex; }
+    .notebook {
+      width: 100%; max-width: 580px; max-height: 88vh; overflow-y: auto;
+      background: var(--parchment); color: var(--ink); border: 2px solid #8c6e42;
+      border-radius: 16px; padding: 20px 22px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68);
+    }
+    .notebook h2 { margin: 8px 0 6px; font-family: var(--font-zh); font-size: 24px; font-weight: 900; line-height: 1.25; }
+    .notebook details { margin-top: 8px; padding: 9px 12px; border-radius: 9px; background: rgba(27, 48, 39, 0.06); border: 1px solid rgba(27, 48, 39, 0.14); font-size: 13.5px; line-height: 1.6; }
+    .notebook summary { font-weight: 800; color: #244a39; cursor: pointer; }
+    .btn-nb-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    .btn-nb { flex: 1; min-width: 140px; padding: 11px 14px; border-radius: 10px; border: none; font-family: var(--font-vi); font-size: 13px; font-weight: 800; cursor: pointer; }
+
+    .ending-card {
+      width: 100%; max-width: 620px; padding: 30px 28px; border-radius: 20px; text-align: center;
+      background: linear-gradient(155deg, rgba(16, 22, 32, 0.96) 0%, rgba(8, 10, 15, 0.98) 100%);
+      border: 2px solid var(--gold); box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+    }
+
+    @media (max-width: 760px) {
+      .stage-tabs { grid-template-columns: 1fr; }
+      .loc-block { display: none; }
+      #hud-bottom { justify-content: flex-end; }
+      #intro-guide { bottom: 76px; }
+    }
+  </style>
+</head>
+<body class="in-menu">
+  <div id="canvas-wrap"></div>
+  <div id="thought-layer"></div>
+  <div id="chase-alert">🚨 10s CUỐI — XE ĐÁP ÁN ĐANG ÁP SÁT CHÂN CẦU!</div>
+  <button id="btn-show-hud">Hiện HUD (H)</button>
+  <input id="glb-input" type="file" accept=".glb,.gltf" hidden />
+
+  <div id="loader-veil">
+    <div style="font-size:18px; font-weight:900; color:var(--gold-bright); letter-spacing:0.06em;">Đang liên lạc Tổng cục 2…</div>
+    <div id="loader-sub" style="font-size:12.5px; color:#b8c7d9;">Thiết lập đường dây mật vụ 007 · Đang nạp 30 địa danh 3D</div>
+  </div>
+
+  <!-- ============================================================
+       007 JAMES BOND GUN-BARREL TITLE SCREEN ("MẬT VỤ HÁN NGỮ")
+       ============================================================ -->
+  <div id="title-screen">
+    <svg id="barrel-svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g transform="translate(500,500)" fill="none" stroke="rgba(234,184,106,0.22)">
+        <circle r="215" stroke-width="4" stroke="rgba(234,184,106,0.52)"/>
+        <circle r="228" stroke-width="1.5" stroke-dasharray="14 10"/>
+        <circle r="320" stroke-width="2" stroke-dasharray="40 24"/>
+        <circle r="440" stroke-width="3" stroke-dasharray="60 32"/>
+        <!-- Iconic 007 spiral gun-barrel rifling grooves -->
+        <path d="M 0 -215 Q 190 -310 380 -490" stroke-width="16" stroke="rgba(255,230,170,0.08)"/>
+        <path d="M 215 0 Q 310 190 490 380" stroke-width="16" stroke="rgba(255,230,170,0.08)"/>
+        <path d="M 0 215 Q -190 310 -380 490" stroke-width="16" stroke="rgba(255,230,170,0.08)"/>
+        <path d="M -215 0 Q -310 -190 -490 -380" stroke-width="16" stroke="rgba(255,230,170,0.08)"/>
+        <path d="M 152 -152 Q 320 -180 540 -120" stroke-width="14" stroke="rgba(255,230,170,0.06)"/>
+        <path d="M 152 152 Q 180 320 120 540" stroke-width="14" stroke="rgba(255,230,170,0.06)"/>
+        <path d="M -152 152 Q -320 180 -540 120" stroke-width="14" stroke="rgba(255,230,170,0.06)"/>
+        <path d="M -152 -152 Q -180 -320 -120 -540" stroke-width="14" stroke="rgba(255,230,170,0.06)"/>
+      </g>
+    </svg>
+
+    <div class="bond-card">
+      <!-- Iconic James Bond 007-inspired Gun Logo shooting "HSK" out of the muzzle! -->
+      <div class="bond-emblem-row">
+        <svg class="bond-gun-svg" viewBox="0 0 460 72" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo 007 Súng bắn chữ HSK">
+          <defs>
+            <linearGradient id="goldMetal" x1="0" y1="0" x2="0" y2="72" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#fff8d6"/>
+              <stop offset="52%" stop-color="#eab86a"/>
+              <stop offset="100%" stop-color="#a86f20"/>
+            </linearGradient>
+            <linearGradient id="steelMetal" x1="0" y1="0" x2="260" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#dce4ee"/>
+              <stop offset="45%" stop-color="#9aa8ba"/>
+              <stop offset="100%" stop-color="#f7d98c"/>
+            </linearGradient>
+          </defs>
+          <!-- Classic 007 digits flowing straight into the sleek pistol receiver & suppressor barrel -->
+          <text x="12" y="54" fill="url(#goldMetal)" font-family="'Segoe UI', Arial, sans-serif" font-weight="900" font-size="48" letter-spacing="-1">007</text>
+          <!-- Sleek Bond Walther PPK / Sniper silhouette emerging seamlessly from the "7" -->
+          <path d="M 102 22 L 194 22 L 196 27 L 266 27 L 266 36 L 196 36 L 191 40 L 144 40 L 136 62 L 112 62 L 122 39 L 104 39 Z" fill="url(#steelMetal)" stroke="#ffe5a3" stroke-width="1.2"/>
+          <!-- Trigger guard & scope silhouette -->
+          <path d="M 145 40 Q 152 52 166 49 L 172 40" stroke="#eab86a" stroke-width="2.4" fill="none"/>
+          <rect x="132" y="13" width="48" height="6.5" rx="3" fill="url(#goldMetal)"/>
+          <line x1="142" y1="19" x2="142" y2="23" stroke="#eab86a" stroke-width="2.5"/>
+          <line x1="168" y1="19" x2="168" y2="23" stroke="#eab86a" stroke-width="2.5"/>
+          <!-- Golden muzzle flash starburst + supersonic shock lines + "HSK" blasting out! -->
+          <g class="svg-hsk-shot">
+            <polygon points="270,31 286,21 280,29 298,31 280,34 286,42 270,32" fill="#ffe89c"/>
+            <line x1="274" y1="26" x2="316" y2="23" stroke="#ffe49e" stroke-width="1.6" stroke-dasharray="10 4" opacity="0.85"/>
+            <line x1="276" y1="31.5" x2="326" y2="31.5" stroke="#fff6d1" stroke-width="2.6" opacity="0.95"/>
+            <line x1="274" y1="37" x2="316" y2="40" stroke="#ffe49e" stroke-width="1.6" stroke-dasharray="10 4" opacity="0.85"/>
+            <ellipse cx="294" cy="31.5" rx="4.5" ry="13" stroke="#5eead4" stroke-width="1.4" opacity="0.72"/>
+            <text x="328" y="47" fill="url(#goldMetal)" font-family="'Segoe UI', Arial, sans-serif" font-weight="900" font-size="40" letter-spacing="4">HSK</text>
+          </g>
+        </svg>
+      </div>
+      <h1 class="bond-title">MẬT VỤ HÁN NGỮ</h1>
+      <p class="bond-quote">“Học HSK có thể cứu bạn, cũng có thể cứu cả thế giới.”</p>
+      <p class="bond-sub">
+        Ôn trọn <strong>Bài số 7</strong> (<span class="hanzi" lang="zh-Hans">我要去埃及</span>) kết hợp rèn <strong>kỹ năng “trả thù người yêu cũ”</strong> bách phát bách trúng qua 30 phi vụ bắn tỉa 3D!
+      </p>
+      <div class="bond-actions">
+        <button class="btn-bond-primary" id="btn-start-play">▶ BẮT ĐẦU NHIỆM VỤ</button>
+        <button class="btn-bond-sec" id="btn-open-select">📂 CHỌN MÀN (30 CÂU)</button>
+        <button class="btn-bond-sec" id="btn-open-glossary">📖 SỔ TAY TỪ VỰNG</button>
+        <button class="btn-bond-sec" id="btn-title-music">♪ Nhạc nền: BẬT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       007 DOSSIER MISSION SELECT SCREEN (3 COUNTRIES · 30 MISSIONS)
+       ============================================================ -->
+  <div id="select-screen">
+    <div class="dossier-shell">
+      <div class="dossier-head">
+        <div>
+          <span class="eyebrow" style="color:var(--gold-bright);">HỒ SƠ MẬT 007 · CHỌN ĐỊA ĐIỂM &amp; NHIỆM VỤ</span>
+          <h2 style="margin:3px 0 0; font-size:24px; font-weight:900; color:#fff;">3 Quốc gia · 30 Nhiệm vụ Bài 07 (<span class="hanzi" lang="zh-Hans">我要去埃及</span>)</h2>
+        </div>
+        <div class="pill-group">
+          <button class="btn-bond-sec" id="btn-review-wrong" style="padding:9px 15px; font-size:12.5px;">🎯 Ôn câu sai (0)</button>
+          <button class="btn-bond-sec" id="btn-show-ending" style="padding:9px 15px; font-size:12.5px;">🎬 Kết phim</button>
+          <button class="btn-bond-sec" id="btn-back-title" style="padding:9px 15px; font-size:12.5px;">← Trang chủ 007</button>
+        </div>
+      </div>
+
+      <div class="stage-tabs" id="stage-tabs"></div>
+      <div class="mission-grid" id="mission-grid"></div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       IN-GAME TOP HUD
+       ============================================================ -->
+  <div id="hud-top">
+    <div id="hud-top-bar">
+      <div class="pill-group">
+        <div class="brand-pill" id="btn-brand-home" title="Về trang chủ 007 Mật vụ Hán ngữ">
+          <span class="seal">007</span>
+          <div>
+            <div class="brand-title">Mật vụ Hán ngữ</div>
+            <div class="brand-sub" id="hud-stage-sub">Việt Nam · Phố cổ Hội An</div>
+          </div>
+        </div>
+        <select id="q-select" class="pill" title="Chuyển nhanh Câu 01–30 (30 địa danh riêng)"></select>
+      </div>
+
+      <div class="pill-group">
+        <div class="seg" id="tier-seg">
+          <button class="seg-btn on" data-tier="ULTRA">ULTRA</button>
+          <button class="seg-btn" data-tier="HIGH">HIGH</button>
+          <button class="seg-btn" data-tier="MOBILE">MOBILE</button>
+        </div>
+        <span class="pill bench-mono" id="bench-readout">FPS --</span>
+        <button class="pill pill-btn" id="btn-hide-hud" title="Ẩn HUD (H)">Ẩn HUD</button>
+        <button class="pill pill-btn active" id="btn-music" title="Bật/Tắt nhạc nền phong cách Kim Possible">♪ Nhạc</button>
+      </div>
+    </div>
+
+    <!-- Dialogue Brief Card with Live Countdown Timer -->
+    <div id="brief-card">
+      <div class="brief-top">
+        <span class="eyebrow" id="brief-eyebrow">Màn 1 · Phố cổ Hội An · Câu 01/30 · 🌅 Sáng sớm</span>
+        <div class="timer-row" id="brief-timer-row">
+          <button id="btn-speak" style="border:none; background:rgba(27,48,39,0.12); color:#1a2d24; border-radius:99px; padding:3px 9px; font-family:var(--font-vi); font-size:11px; font-weight:800; cursor:pointer;">▶ Nghe thoại</button>
+          <span id="clock-txt">⏱ 60 s</span>
+          <div class="timer-track"><div class="timer-fill" id="timer-fill"></div></div>
+        </div>
+      </div>
+      <div class="dlg-line"><span class="who">A</span><span class="hanzi" lang="zh-Hans" id="dlg-a"></span></div>
+      <div class="dlg-line"><span class="who">B</span><span class="hanzi" lang="zh-Hans" id="dlg-b"></span></div>
+    </div>
+  </div>
+
+  <!-- Intro Control Guide -->
+  <div id="intro-guide">
+    <div class="guide-head">
+      <span class="guide-title">🎯 Hướng dẫn Điệp viên 007</span>
+      <button class="btn-guide-ok" id="btn-guide-ok">Đã hiểu · Bắt đầu</button>
+    </div>
+    <ul class="guide-list">
+      <li><span class="kbd">Giữ Chuột phải</span><span>Vào kính ngắm, <strong>tự rê chuột ngắm</strong>. <strong>Thả chuột là bắn</strong> · kéo vào vùng <strong>✕ HỦY</strong> ở tâm dưới rồi thả để hủy.</span></li>
+      <li><span class="kbd">Đè Shift</span><span>Nín thở giữ ống kính đứng im chống rung (đặc biệt hữu ích ở kính 10× / 15×).</span></li>
+      <li><span class="kbd">Space / Enter</span><span>Bắn (khi mở kính rảnh tay bằng phím <strong>Z</strong> hoặc nút <strong>Mở kính</strong>).</span></li>
+      <li><span class="kbd">Q · Phím N</span><span><strong>Xem lại đề (Q)</strong> ngay trong lúc ngắm · Cảnh đêm tối đen hãy bấm <strong>N</strong> (hoặc nút <strong>IR</strong>) để bật kính <strong>Hồng ngoại</strong> soi rõ mục tiêu!</span></li>
+    </ul>
+    <div class="guide-foot">
+      🔍 <strong>Mẹo:</strong> Bấm <strong>Đã hiểu</strong> bảng này sẽ biến mất hẳn khỏi màn hình chơi. Mục tiêu mang chữ Hán là bọn <strong>đầu gấu ăn mặc bóng bẩy, xăm trổ, kính râm, dây chuyền vàng, hút thuốc</strong>; dân thường không có chữ trên đầu!
+    </div>
+  </div>
+
+  <!-- Bottom Bar -->
+  <div id="hud-bottom">
+    <div class="loc-block">
+      <span class="loc-tag" id="loc-tag">MÀN 01 · VIỆT NAM · KÍNH 5× · 🌅 SÁNG SỚM</span>
+      <h1 class="scene-h1" id="scene-h1">Phố cổ Hội An</h1>
+      <div class="weapon-strip" id="weapon-strip">🔫 K-Sniper Đặc nhiệm VN · ✨ Đạn Đom đóm Vàng</div>
+    </div>
+    <div class="action-cluster">
+      <button id="btn-open-scope">Mở kính 5× (Z)</button>
+      <button id="btn-hold-aim">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="7.5" stroke="white" stroke-width="2.1"/>
+          <path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="white" stroke-width="2.1" stroke-linecap="round"/>
+        </svg>
+        GIỮ ĐỂ NHẮM
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       5× / 10× / 15× OPTICAL & INFRARED THERMAL SNIPER SCOPE
+       ============================================================ -->
+  <div id="scope-layer">
+    <svg id="scope-svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet">
+      <g transform="translate(500, 500)">
+        <circle id="scope-outer-ring" r="440" fill="none" stroke="#8d7c5c" stroke-width="4"/>
+        <circle r="432" fill="none" stroke="rgba(234, 184, 106, 0.38)" stroke-width="1.5"/>
+        <line x1="-430" y1="0" x2="-54" y2="0" stroke="rgba(246, 240, 224, 0.8)" stroke-width="1.8"/>
+        <line x1="54" y1="0" x2="430" y2="0" stroke="rgba(246, 240, 224, 0.8)" stroke-width="1.8"/>
+        <line x1="0" y1="-430" x2="0" y2="-54" stroke="rgba(246, 240, 224, 0.8)" stroke-width="1.8"/>
+        <line x1="0" y1="54" x2="0" y2="430" stroke="rgba(246, 240, 224, 0.8)" stroke-width="1.8"/>
+        <!-- Tactical ballistic mil-dot elevation ticks for 500m / 800m / 1000m -->
+        <line x1="-18" y1="115" x2="18" y2="115" stroke="rgba(234, 184, 106, 0.72)" stroke-width="1.5"/>
+        <line x1="-12" y1="175" x2="12" y2="175" stroke="rgba(234, 184, 106, 0.60)" stroke-width="1.3"/>
+        <line x1="-22" y1="235" x2="22" y2="235" stroke="rgba(234, 184, 106, 0.72)" stroke-width="1.5"/>
+        <line x1="-175" y1="-12" x2="-175" y2="12" stroke="rgba(234, 184, 106, 0.60)" stroke-width="1.3"/>
+        <line x1="175" y1="-12" x2="175" y2="12" stroke="rgba(234, 184, 106, 0.60)" stroke-width="1.3"/>
+        <text id="scope-dist-svg" x="-350" y="34" fill="#ffe6aa" font-family="ui-monospace, Consolas, monospace" font-size="22" font-weight="900" letter-spacing="1.5">500m · 5×</text>
+        <circle r="3.5" fill="rgba(255, 228, 171, 0.92)"/>
+        <circle id="sway-ring" r="52" fill="none" stroke="#f0be73" stroke-width="2.2" stroke-dasharray="16 14"/>
+        <path d="M 374 -172 A 412 412 0 0 1 374 172" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="9" stroke-linecap="round"/>
+        <path id="breath-arc" d="M 374 -172 A 412 412 0 0 1 374 172" fill="none" stroke="#f0be73" stroke-width="9" stroke-linecap="round" stroke-dasharray="366" stroke-dashoffset="0"/>
+      </g>
+    </svg>
+
+    <!-- ALWAYS-VISIBLE COUNTDOWN TIMER + STATUS + XEM LẠI ĐỀ (Q) + INFRARED (N) INSIDE SCOPE! -->
+    <div id="scope-top-ui">
+      <span class="scope-chip" id="scope-timer">⏱ 60s</span>
+      <span class="scope-chip" id="scope-status">KÍNH 5× · Tự rê ngắm · Đè Shift giữ hơi thở</span>
+      <button class="scope-chip" id="btn-peek-brief">Xem lại đề (Q)</button>
+      <button class="scope-chip" id="btn-toggle-ir" title="Bật/Tắt chế độ ngắm Hồng ngoại ban đêm (Phím N)">🌙 Hồng ngoại (N)</button>
+    </div>
+
+    <div id="scope-toggle-bar">
+      <button class="btn-scope-sec" id="btn-lower">Hạ kính (Esc)</button>
+      <button class="btn-scope-sec" id="btn-breath-hold">Đè Shift giữ hơi thở</button>
+      <button class="btn-scope-fire" id="btn-fire-now">Bắn xác nhận (Space / Enter)</button>
+    </div>
+    <div id="cancel-zone">✕ KÉO VÀO ĐÂY RỒI THẢ ĐỂ HỦY PHÁT BẮN</div>
+  </div>
+
+  <!-- Bullet-Time & Question 26 Pharaoh Cutscene Bar -->
+  <div id="bt-bar">
+    <div>
+      <strong class="hanzi" lang="zh-Hans" id="bt-title" style="font-size:clamp(28px,4.2vw,52px); color:#ffe4ab; display:block;">任务完成</strong>
+      <span id="bt-sub" style="font-size:15px; font-weight:700; color:#f3eddd;"></span>
+    </div>
+    <button class="btn-scope-fire" id="btn-skip-bt">Tiếp tục (Space / Enter)</button>
+  </div>
+
+  <!-- Live 3D "Bị phát hiện & Hội đồng" Fail Cutscene -->
+  <div id="mob-fail-overlay">
+    <div id="mob-alert-banner">⚠ BỊ PHÁT HIỆN! ĐÁM ĐẦU GẤU ĐANG XÔNG VÀO HỘI ĐỒNG!</div>
+    <svg id="crack-svg" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+      <g stroke="rgba(255,245,230,0.85)" stroke-width="2.5" fill="none">
+        <path d="M500 470 L390 250 L290 120 M500 470 L680 310 L860 180 M500 470 L740 620 L930 780 M500 470 L280 610 L110 740 M500 470 L460 820"/>
+        <path d="M430 340 L540 310 L620 365 M360 560 L485 605 L635 555" stroke-width="1.6" opacity="0.7"/>
+      </g>
+    </svg>
+    <div id="comic-hits"></div>
+    <div class="mob-card-wrap">
+      <div class="mob-card">
+        <strong class="hanzi" lang="zh-Hans" style="font-size:clamp(30px,4.5vw,50px); color:#ffe0a3; line-height:1.1;">任务失败</strong>
+        <div style="font-size:13px; font-weight:800; color:#ff96a3; letter-spacing:0.06em; text-transform:uppercase;">Bị phát hiện · Bọn đầu gấu xông lên hội đồng!</div>
+        <div id="fail-reason" style="font-size:14.5px; color:#f3eddd; line-height:1.55; margin:4px 0 8px;"></div>
+        <div class="btn-nb-row" style="width:100%;">
+          <button class="btn-nb" id="btn-fail-select" style="background:rgba(255,255,255,0.12); color:#f3eddd;">📂 Chọn màn khác</button>
+          <button class="btn-nb" id="btn-fail-retry" style="background:var(--gold); color:#141008;">Thử lại câu này (Đảo chữ)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Per-Question & Stage Summary Notebook Modal -->
+  <div class="modal-backdrop" id="notebook-modal">
+    <div class="notebook" id="notebook-body"></div>
+  </div>
+
+  <!-- Full 29-Word + 埃及 Glossary Modal -->
+  <div class="modal-backdrop" id="glossary-modal">
+    <div class="notebook" id="glossary-body" style="max-width:680px;"></div>
+  </div>
+
+  <!-- Grand 007 Ending Finale Modal (After Mission 30!) -->
+  <div class="modal-backdrop" id="ending-modal">
+    <div class="ending-card">
+      <div class="bond-badge" style="margin-bottom:14px;"><span class="bond-007">007</span><span>HOÀN THÀNH CHIẾN DỊCH BÀI 07</span></div>
+      <div class="hanzi" lang="zh-Hans" style="font-size:clamp(24px,3.6vw,38px); font-weight:900; color:#ffe6aa; line-height:1.35;">
+        谢谢你，让这个世界更和平了一点。
+      </div>
+      <p style="font-size:16px; font-weight:700; color:#dbe7f3; margin:10px 0 18px;">
+        “Cảm ơn bạn đã làm thế giới này hòa bình hơn một chút.”
+      </p>
+      <div id="ending-stats" style="padding:12px 16px; border-radius:12px; background:rgba(255,255,255,0.06); border:1px solid rgba(234,184,106,0.3); font-size:13.5px; color:#e6dfd0; margin-bottom:20px; line-height:1.6;"></div>
+      <div class="bond-actions">
+        <button class="btn-bond-primary" id="btn-end-review">🎯 Ôn riêng các câu từng sai</button>
+        <button class="btn-bond-sec" id="btn-end-select">📂 Bảng chọn 30 màn</button>
+        <button class="btn-bond-sec" id="btn-end-home">🏠 Về trang chủ 007</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
