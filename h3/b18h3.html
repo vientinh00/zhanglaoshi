@@ -272,6 +272,60 @@ button.mini{padding:.3em .58em;font-size:.9em}
 #hud .buff{margin:1px}
 @media(max-width:800px){#hud .wbtn img{max-width:24px;object-fit:contain}#hud button.wbtn{padding:3px 4px}.shop .goods{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}.stock .art{height:69px}.shop .actions{bottom:0}.shop .bar button{padding:.38em .55em}}
 
+/* Mobile native landscape safe-areas & clean touch HUD */
+@media(pointer:coarse) and (min-aspect-ratio:1/1){
+  .keytips{display:none}
+  #hud{padding-left:max(1.2%,env(safe-area-inset-left));padding-right:max(1.2%,env(safe-area-inset-right))}
+  #controls{padding-left:max(1.4%,env(safe-area-inset-left));padding-bottom:max(1.1%,env(safe-area-inset-bottom))}
+}
+
+/* Mobile portrait -> auto-rotate 90° landscape gameplay stage (desktop & IME typing stay upright) */
+body.auto-land{overflow:hidden;background:#0b201e}
+body.auto-land #stage{
+  position:fixed;left:50%;top:50%;
+  width:var(--land-w,100vh);height:var(--land-h,100vw);
+  aspect-ratio:16/9;
+  transform:translate(-50%,-50%) rotate(90deg);
+  transform-origin:center center;
+  box-shadow:none;
+}
+body.auto-land #pane,body.auto-land #endStage{position:absolute;inset:0}
+body.auto-land #hud{
+  position:absolute;top:0;left:0;right:0;bottom:auto;height:auto;
+  flex-wrap:nowrap;
+  padding:6px max(1.2%,env(safe-area-inset-top)) 0 max(1.2%,env(safe-area-inset-bottom));
+  gap:6px;
+}
+body.auto-land .hud-left{max-width:26%}
+body.auto-land .hud-mid{order:0;width:auto}
+body.auto-land .hud-right{max-width:44%}
+body.auto-land .chip,body.auto-land #hud button{font-size:clamp(9px,1.45vh,13px);padding:3px 6px}
+body.auto-land #hud .wbtn img{max-width:22px;object-fit:contain}
+body.auto-land #controls{
+  position:absolute;inset:auto 0 0 0;height:auto;
+  padding:0 max(1.4%,env(safe-area-inset-top)) max(1.1%,env(safe-area-inset-left)) max(1.4%,env(safe-area-inset-bottom));
+}
+body.auto-land #controls:after{display:none;content:none}
+body.auto-land .keytips{display:none}
+body.auto-land .dpad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,40px)}
+body.auto-land #notice{position:absolute;top:15%;left:50%;transform:translateX(-50%);font-size:13px;padding:5px 10px}
+body.auto-land #promptBtn{position:absolute;bottom:14%;left:50%;transform:translateX(-50%)}
+body.auto-land .panel{max-height:94%;font-size:13px;padding:11px 14px}
+body.auto-land .panel.book-hw .panel-scroll{max-height:86%}
+body.auto-land .panel ol{line-height:1.38}
+body.auto-land .actions{margin-top:7px}
+body.auto-land .shop-grid{grid-template-columns:repeat(2,1fr)}
+body.auto-land .panel.shop{max-height:94%}
+body.auto-land .shop .topline{display:none}
+body.auto-land .shop h2{font-size:1.15em}
+body.auto-land .stock .art{height:58px}
+body.auto-land .panel .stock p{margin:3px 0 5px}
+body.auto-land .shop .goods{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+body.auto-land #endBubble{right:6%;left:auto;transform:none;top:10%;max-width:44%;padding:10px 16px}
+body.auto-land #endBubble:after{display:block}
+body.auto-land #endCaption{left:2.5%;transform:none;bottom:18%;max-width:32%;text-align:left;font-size:12px;padding:6px 10px}
+body.auto-land #endDoneCard{right:5%;left:auto;transform:none;bottom:12%;width:min(380px,46%)}
+
 </style>
 </head>
 <body>
@@ -3182,8 +3236,10 @@ function buyShopItem(itemId,nonce){
 // =====================================================================
 let S=2;
 function fitCanvas(){
+  const rotated=document.body.classList.contains('auto-land');
   const r=cv.getBoundingClientRect();
-  const want=clamp(Math.ceil((r.width||960)*(devicePixelRatio||1)/960),1,2);
+  const visW=rotated?(cv.clientWidth||Math.max(r.width,r.height)):r.width;
+  const want=clamp(Math.ceil((visW||960)*(devicePixelRatio||1)/960),1,2);
   if(want!==S||cv.width!==960*want){S=want;cv.width=960*S;cv.height=540*S;}
 }
 addEventListener('resize',fitCanvas);
@@ -4864,12 +4920,14 @@ function panel(title,body,tag='MariMogu',cls=''){
     +beasts+(cls.includes('book-hw')?'<div class="panel-scroll">'+inner+'</div>':inner)+'</section>';
   const sc=$('#pane .panel-scroll')||$('#pane .panel');
   if(sc)sc.scrollTop=0;
+  if(typeof syncMobileOrientation==='function')syncMobileOrientation();
 }
 function closePanel(){
   modal='';returnModal='';held={};fireHeld=0;updateDpadVisual();
   $('#pane').hidden=true;
   $('#controls').hidden=(mode!=='play');
   if(mode==='play'){hud.old='';hud();}
+  if(typeof syncMobileOrientation==='function')syncMobileOrientation();
 }
 
 function cleared(i){return !!save.done[i]&&!save.done[i].pendingExit}
@@ -5464,8 +5522,11 @@ function renderEnding(dt){
   if(mode!=='ending')return;
   endState.t+=dt;
   const t=endState.t;
-  const r=$('#endStage').getBoundingClientRect();
-  const rw=Math.max(320,r.width||960), rh=Math.max(240,r.height||540);
+  const endEl=$('#endStage');
+  const rotated=document.body.classList.contains('auto-land');
+  const r=endEl.getBoundingClientRect();
+  const rw=Math.max(320,(rotated?(endEl.clientWidth||Math.max(r.width,r.height)):r.width)||960);
+  const rh=Math.max(240,(rotated?(endEl.clientHeight||Math.min(r.width,r.height)):r.height)||540);
   const dpr=clamp(devicePixelRatio||1,1,2);
   const cw=Math.round(rw*dpr), ch=Math.round(rh*dpr);
   if(endCv.width!==cw||endCv.height!==ch){endCv.width=cw;endCv.height=ch;}
@@ -5641,6 +5702,7 @@ function handle(a,el){
   if(a==='book')return bookList();
   if(a==='guide')return guide();
   if(a==='start'){
+    if(typeof tryAutoLandscape==='function')tryAutoLandscape();
     if(save.pendingShop)return openShop(save.pendingShop.afterLevel);
     if(save.current&&unlocked(save.current.i))return start(save.current.i,save.current);
     const next=firstOpen();
@@ -5648,7 +5710,10 @@ function handle(a,el){
     if(!save.guide)return guide(true);
     return start(next);
   }
-  if(a==='begin'){save.guide=true;persistSave();return start(0);}
+  if(a==='begin'){
+    if(typeof tryAutoLandscape==='function')tryAutoLandscape();
+    save.guide=true;persistSave();return start(0);
+  }
   if(a==='newrun'){
     save.runMeta=generateRunMeta(Date.now());
     save.current=null;save.pendingShop=null;save.levelCoins={};save.wallet=0;save.inv=defaultInv();save.done={};
@@ -5854,6 +5919,74 @@ Promise.race([
   fontsReady=true;
   document.documentElement.classList.add('fonts-ready');
 });
+
+// ---------- Tự động xoay ngang màn hình chơi trên điện thoại ----------
+let autoLandLocked=false;
+function isMobileTouch(){
+  const coarse=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
+  const touch=(navigator.maxTouchPoints||0)>0;
+  const minSide=Math.min(screen.width||innerWidth,screen.height||innerHeight);
+  return (coarse||touch)&&minSide<=920;
+}
+function tryAutoLandscape(){
+  if(!isMobileTouch()||autoLandLocked)return;
+  autoLandLocked=true;
+  const root=document.documentElement;
+  const lock=()=>{
+    try{
+      if(screen.orientation&&typeof screen.orientation.lock==='function'){
+        screen.orientation.lock('landscape').catch(()=>{});
+      }
+    }catch{}
+  };
+  try{
+    if(!document.fullscreenElement&&root.requestFullscreen){
+      const p=root.requestFullscreen({navigationUI:'hide'});
+      if(p&&typeof p.then==='function')p.then(lock,lock);
+      else lock();
+      return;
+    }
+  }catch{}
+  lock();
+}
+function syncMobileOrientation(){
+  const mobile=isMobileTouch();
+  const vv=window.visualViewport;
+  const vw=Math.round(vv?vv.width:innerWidth);
+  const vh=Math.round(vv?vv.height:innerHeight);
+  const portrait=vh>vw;
+  const keepUprightForIme=(modal==='puzzle'&&!!g&&g.i>=11);
+  const wantAutoLand=mobile&&portrait&&!keepUprightForIme;
+  document.body.classList.toggle('auto-land',wantAutoLand);
+  if(wantAutoLand){
+    const lw=Math.floor(Math.min(vh,vw*16/9));
+    const lh=Math.floor(lw*9/16);
+    document.documentElement.style.setProperty('--land-w',lw+'px');
+    document.documentElement.style.setProperty('--land-h',lh+'px');
+  }else{
+    document.documentElement.style.removeProperty('--land-w');
+    document.documentElement.style.removeProperty('--land-h');
+  }
+  fitCanvas();
+  if(mode==='play'&&g){hud.old='';hud();}
+  if(mode==='ending')renderEnding(0);
+}
+function onViewportFlip(){
+  held={};fireHeld=0;jumpPointers.clear();updateDpadVisual();
+  syncMobileOrientation();
+  setTimeout(syncMobileOrientation,120);
+  setTimeout(syncMobileOrientation,320);
+}
+addEventListener('orientationchange',onViewportFlip);
+addEventListener('resize',syncMobileOrientation);
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',syncMobileOrientation);
+}
+document.addEventListener('fullscreenchange',syncMobileOrientation);
+document.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'||e.pointerType==='pen')tryAutoLandscape();
+},{passive:true});
+syncMobileOrientation();
 
 if(save.pendingShop){
   home();
