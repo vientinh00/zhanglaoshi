@@ -2486,6 +2486,7 @@ function applyHazardHit(hazardId,msg){
 function loseLife(text,keepWriting=false){
   g.missiles=[];g.webTime=0;g.cast=null;g.bossOpened=false;g.bossState='patrol';g.bossStateT=0;
   g.life--;g.hits=0;g.latched.clear();g.inTrapId=null;gradeID++;gradeWait=false;
+  if(g.aiResult?.state==='loading')g.aiResult=null;
   syncWalletInv();
   if(g.life<=0){
     save.current=null;mode='over';modal='over';held={};fireHeld=0;updateSave();
@@ -5146,6 +5147,7 @@ function openPuzzlePanel(){
   }
 
   // Hogwarts (màn 12–15): Chấm câu BẮT BUỘC trực tuyến qua AI!
+  if(!gradeWait&&g.aiResult?.state==='loading')g.aiResult=null;
   const solvedNow=!!g.solved&&g.aiResult?.state==='ok';
   panel('Đặt câu với '+def().a[0],
     '<p>Viết một câu tiếng Trung dùng <b>'+mix(def().a[0])+'</b>. Enter xác nhận chữ trong bộ gõ (IME). Bấm <b>Nộp bài</b> để AI chấm trực tuyến.</p>'
@@ -5164,7 +5166,7 @@ function openPuzzlePanel(){
   const ta=$('#answer');
   ta.addEventListener('input',e=>{
     g.typed=e.target.value;
-    if(g.aiResult&&g.aiResult.state==='fail'){g.aiResult=null;renderAiResultCard(null);}
+    if(!gradeWait&&g.aiResult&&(g.aiResult.state==='fail'||g.aiResult.state==='loading')){g.aiResult=null;renderAiResultCard(null);}
     updateSave();
   });
   ta.addEventListener('compositionstart',()=>{typing=true;});
@@ -5686,6 +5688,7 @@ function handle(a,el){
   }
   if(a==='continue'&&gradeWait){
     gradeID++;gradeWait=false;
+    if(g?.aiResult?.state==='loading')g.aiResult=null;
     return closePanel();
   }
   if(gradeWait)return;
