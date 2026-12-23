@@ -154,6 +154,10 @@ const ESSAY_RESPONSE_SCHEMA = {
       type: 'string',
       description: 'Bản sửa cuối cùng tiếng Trung giản thể sau khi khắc phục các điểm trong self_critique, trong khoảng minHanzi..maxHanzi chữ Hán, tô đậm (**từ**) TẤT CẢ các từ vựng cho sẵn.',
     },
+    last_result_pinyin: {
+      type: 'string',
+      description: 'Pinyin có dấu thanh đầy đủ, đúng ngữ cảnh đa âm tự của đoạn văn last_result (không có dấu **).',
+    },
     last_result_vi: {
       type: 'string',
       description: 'Bản dịch tiếng Việt tự nhiên của last_result.',
@@ -167,6 +171,7 @@ const ESSAY_RESPONSE_SCHEMA = {
     'draft_revision',
     'self_critique',
     'last_result',
+    'last_result_pinyin',
     'last_result_vi',
   ],
 };
@@ -669,7 +674,8 @@ function buildEssayPrompt(task, hanziCount) {
     `2. draft_revision: viết bản sửa nháp bằng tiếng Trung giản thể, giữ ý gốc (hoặc nâng cấp thành cốt truyện hợp lý nếu bài gốc rời rạc), dùng đủ tất cả từ vựng cho sẵn, số chữ Hán (không tính dấu câu) NẰM TRONG [${task.minHanzi}, ${task.maxHanzi}].`,
     '3. self_critique: tự phản biện draft_revision bằng tiếng Việt theo đúng 5 điểm: (a) liên kết giữa các ý câu, (b) semantics/sắc thái từ, (c) ngữ pháp chuẩn HSK, (d) cốt truyện và số chữ Hán đúng khoảng quy định, (e) đủ mọi từ vựng cho sẵn.',
     `4. last_result: bản sửa cuối cùng tiếng Trung giản thể sau khi đã chỉnh theo self_critique. BẮT BUỘC đủ tất cả từ vựng cho sẵn, số chữ Hán NẰM TRONG [${task.minHanzi}, ${task.maxHanzi}], và TÔ ĐẬM (**từ**) TẤT CẢ các từ vựng cho sẵn.`,
-    '5. last_result_vi: bản dịch tiếng Việt tự nhiên của last_result.',
+    '5. last_result_pinyin: phiên âm pinyin có dấu thanh đầy đủ, đúng ngữ cảnh đa âm tự của toàn bộ đoạn văn last_result (không chứa dấu **).',
+    '6. last_result_vi: bản dịch tiếng Việt tự nhiên của last_result.',
   ].join('\n');
 
   const input = [
@@ -792,6 +798,7 @@ async function handleEssayGrading(task, env, corsHeaders, fetchImpl) {
       self_critique: normalizeText(parsed.self_critique || ''),
       last_result: boldedLastResult,
       last_result_hanzi: lastResultHanzi,
+      last_result_pinyin: normalizeText(parsed.last_result_pinyin || '').replace(/\*\*/g, ''),
       last_result_vi: normalizeText(parsed.last_result_vi || ''),
     },
     200,
