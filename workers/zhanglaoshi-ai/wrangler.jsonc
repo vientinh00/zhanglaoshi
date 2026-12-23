@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "zhanglaoshi-ai",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-23",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "vars": {
+    "GEMINI_MODEL": "gemini-helium"
+  }
+  // Secrets cần nạp riêng (KHÔNG commit vào repo):
+  //   npx wrangler secret put GEMINI_API_KEY
+  // Tùy chọn:
+  //   npx wrangler secret put LOCAL_GRADE_CODE   (cho phép test mở file:// cục bộ)
+  //   npx wrangler secret put ALLOWED_ORIGINS    (danh sách origin bổ sung, phân tách dấu phẩy)
+}
