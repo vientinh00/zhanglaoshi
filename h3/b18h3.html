@@ -645,15 +645,15 @@ const WORD_GLOSS={
 const SHOP_ITEMS=[
   {id:'freeze',name:'Băng tinh',price:12,grant:'+1 lần',field:'iceCount',amount:1,desc:'Đóng băng đối thủ trong 4 giây.'},
   {id:'hourglass',name:'Đồng hồ cát',price:10,grant:'+1 lần',field:'sandCount',amount:1,desc:'Làm chậm đối thủ trong 7,5 giây.'},
-  {id:'wolf',name:'Totem sói',price:15,grant:'+1 lần',field:'wolfCount',amount:1,desc:'Gọi sói vồ quái phía trước và thu chữ khi hạ quái.'},
+  {id:'wolf',name:'Totem sói',price:15,grant:'+1 lần',field:'wolfCount',amount:1,desc:'Gọi sói vồ hạ 2 quái phía trước (thu chữ) rồi biến mất.'},
   {id:'guardian',name:'Hộ vệ',price:20,grant:'+1 lần',field:'allyCount',amount:1,desc:'Triệu hồi hộ vệ của thế giới hiện tại. Chỉ hạ ngay quái thường.'},
-  {id:'rpg',name:'RPG',price:25,grant:'+3 quả đạn',field:'rpg',amount:3,desc:'Nổ lan trong bán kính 116 px. Làm yếu nhiều quái, tối đa 50% máu.'},
+  {id:'rpg',name:'RPG',price:25,grant:'+3 quả đạn',field:'rpg',amount:3,desc:'Nổ lan trong bán kính 116 px. Hạ quái thường và rút tối đa 50% máu boss.'},
   {id:'ride',name:'Thú cưỡi',price:15,grant:'+1 lượt cưỡi',field:'saddles',amount:1,desc:'Bấm R hoặc nút Cưỡi để chạy nhanh và nhảy cao hơn trong 18 giây.'},
   {id:'net',name:'Lưới giữ chân',price:8,grant:'+2 lưới',field:'net',amount:2,desc:'Bấm G để trói quái đi bộ hoặc bay trong 6 giây.'},
   {id:'fire',name:'Súng lửa (火)',icon:'火',isHan:true,price:15,grant:'+5 lượt bắn lửa',field:'fire',amount:5,
-   desc:'Phóng quả cầu lửa đi dọc đường, nảy thấp qua địa hình. Làm choáng và rút tối đa 50% máu. Đạp đầu để lấy chữ.'},
+   desc:'Phóng quả cầu lửa đi dọc đường, nảy thấp qua địa hình. Hạ quái thường và rút tối đa 50% máu boss.'},
   {id:'gun',name:'Súng tiểu liên',icon:'⚡',price:20,grant:'+25 viên đạn',field:'ammo',amount:25,
-   desc:'Bắn để làm choáng. Tổng sát thương từ vũ khí tối đa 50% máu. Đạp đầu để hạ quái.'},
+   desc:'Bắn liên thanh hạ toàn bộ quái thường và rút tối đa 50% máu boss (vẫn cần đạp đầu boss 3 lần).'},
   {id:'shield',name:'Khiên lá sen',icon:'❀',price:10,grant:'+1 lớp khiên',field:'shieldCharges',amount:1,
    desc:'Đỡ trọn một đòn chạm ngang hoặc cắn mà không tăng bộ đếm trúng đòn.'},
   {id:'compass',name:'La bàn dẫn chữ',icon:'◎',price:10,grant:'+1 la bàn',field:'compass',amount:1,
@@ -1636,7 +1636,7 @@ function newRun(i,snap){
     if(g.dead.includes(f.id))continue;
     if(f.word!==undefined&&g.bag.includes(f.word))continue;
     g.foes.push({
-      ...f,hp:clamp(Number(snap?.health?.[f.id])||100,50,100),
+      ...f,hp:clamp(Number(snap?.health?.[f.id])||100,1,100),
       x:f.x??(f.x0+f.x1)/2,yy:f.y,vx:0,vy:0,
       dir:f.kind==='snap'||f.kind==='shoot'?f.dir:(f.startDir||-1),
       t:f.phase||0,phaseStep:0,
@@ -1689,7 +1689,13 @@ function syncWalletInv(){
   };
   save.levelCoins[g.i]=[...new Set(g.coinsTaken)].slice(0,MAX_COINS);
 }
+let _saveTimer=null;
+function scheduleSave(){
+  if(_saveTimer)return;
+  _saveTimer=setTimeout(()=>{_saveTimer=null;updateSave();},450);
+}
 function updateSave(){
+  if(_saveTimer){clearTimeout(_saveTimer);_saveTimer=null;}
   if(g&&(mode==='play'||mode==='shop')){
     syncWalletInv();
     if(mode==='play'){
@@ -1984,12 +1990,14 @@ function stepPlayer(dt){
 
 function cutJump(){if(g&&!g.on&&g.vy<-200)g.vy*=0.56;}
 function spawnDust(x,y,n=3){
+  if(g.fx.length>180)g.fx.splice(0,g.fx.length-160);
   for(let k=0;k<n;k++){
     g.fx.push({x:x+(Math.random()*12-6),y:y-2,vx:(Math.random()*44-22),vy:-18-Math.random()*28,life:0.28+Math.random()*0.14,maxLife:0.42,color:'#f2e6c8',dust:true});
   }
 }
 
-// ---------- Bẫy sàn giữ người chơi (0,5s rung/nứt -> rơi hố có đáy -> 5s khóa thoát -> mở thang) ----------
+// ---------- Bẫy sàn giữ người chơi (0,3s rung/nứt -> rơi hố có đáy -> 5s khóa thoát -> mở thang) ----------
+const TRAP_ARM_TIME=0.3;
 function updateTraps(dt){
   for(const tr of g.traps){
     // Bộ đếm bắt quái hoàn toàn ĐỘC LẬP với bộ đếm giữ người chơi!
@@ -2004,13 +2012,13 @@ function updateTraps(dt){
       }
     } else if(tr.state==='arming'){
       if(!feetOnTop){
-        // Nhảy hoặc bước hẳn ra trước 0,5 giây -> hủy đếm ngay!
+        // Nhảy hoặc bước hẳn ra trước 0,3 giây -> hủy đếm ngay!
         tr.state='idle';tr.armT=0;
       } else {
         tr.armT+=dt;
-        if(tr.armT>=.5-1e-8){
-          // Đủ 0,5 giây liên tục -> mở sàn, cho nhân vật rơi xuống hố có đáy!
-          tr.state='falling';tr.armT=.5;tr.holdT=0;tr.escaped=false;
+        if(tr.armT>=TRAP_ARM_TIME-1e-8){
+          // Đủ 0,3 giây liên tục -> mở sàn, cho nhân vật rơi xuống hố có đáy!
+          tr.state='falling';tr.armT=TRAP_ARM_TIME;tr.holdT=0;tr.escaped=false;
           g.inTrapId=tr.id;g.on=false;g.vy=60;g.coy=0;jumpBuffer=0;
           g.x=clamp(g.x,tr.x-tr.w/2+PW+4,tr.x+tr.w/2-PW-4);
           burst(tr.x,tr.y+4,'#c49a52',12);
@@ -2403,8 +2411,8 @@ function camera(dt){
   const lookAhead=g.face*58;
   const tx=clamp(g.x+lookAhead-W*0.42,a.x0,Math.max(a.x0,a.x1-W));
   const ty=g.inTrapId?clamp(g.y-360,-40,86):clamp(Math.min(0,g.y-190),-110,16);
-  g.cam+=(tx-g.cam)*Math.min(1,dt*6.5);
-  g.camY+=(ty-g.camY)*Math.min(1,dt*5.5);
+  g.cam+=(tx-g.cam)*(1-Math.exp(-6.5*dt));
+  g.camY+=(ty-g.camY)*(1-Math.exp(-5.5*dt));
 }
 
 function hints(){
@@ -2416,20 +2424,24 @@ function hints(){
   if(exDoor)tip('explore','Cổng sang Tầng 2 ('+g.L.subName+') · Nhấn ↑ hoặc Dùng để sang không gian mới!');
 }
 
+let _lastPromptKey='';
 function updateContextPrompt(){
   const pb=$('#promptBtn');if(!pb)return;
-  if(modal||mode!=='play'||g.trans||g.bookRitual||g.exit>0||g.inTrapId){pb.hidden=true;return;}
-  const d=doorNear();
-  if(d){
-    pb.textContent='↑ '+(d.label||(d.back?'Quay lại Tầng 1':'Sang Tầng 2'));pb.hidden=false;return;
+  let next='';
+  if(!modal&&mode==='play'&&!g.trans&&!g.bookRitual&&g.exit<=0&&!g.inTrapId){
+    const d=doorNear();
+    if(d){
+      next='↑ '+(d.label||(d.back?'Quay lại Tầng 1':'Sang Tầng 2'));
+    } else if(g.area===g.L.top&&!g.solved&&Math.abs(g.x-g.L.desk)<78&&Math.abs(g.y-FLOOR)<36){
+      next=g.bag.length>=def().a.length?'📖 Mở sách trả bài (E)':'📖 Thiếu '+(def().a.length-g.bag.length)+' chữ (hạ quái giữ chữ)';
+    } else if(canLeave()&&Math.abs(g.x-g.L.pipe)<72){
+      next='✨ Bước qua cửa vàng';
+    }
   }
-  if(g.area===g.L.top&&!g.solved&&Math.abs(g.x-g.L.desk)<78&&Math.abs(g.y-FLOOR)<36){
-    pb.textContent=g.bag.length>=def().a.length?'📖 Mở sách trả bài (E)':'📖 Thiếu '+(def().a.length-g.bag.length)+' chữ (hạ quái giữ chữ)';
-    pb.hidden=false;return;
-  }
-  const canExit=(canLeave());
-  if(canExit&&Math.abs(g.x-g.L.pipe)<72){pb.textContent='✨ Bước qua cửa vàng';pb.hidden=false;return;}
-  pb.hidden=true;
+  if(next===_lastPromptKey)return;
+  _lastPromptKey=next;
+  if(!next){pb.hidden=true;}
+  else{pb.textContent=next;pb.hidden=false;}
 }
 
 // ---------- Cửa chuyển không gian (phân biệt cửa khám phá vs cửa đấu boss!) ----------
@@ -2453,6 +2465,10 @@ function doorTick(dt){
     g.x=clamp(T.to.x+off,ar().x0+24,ar().x1-24);
     g.y=FLOOR;g.vx=0;g.vy=0;g.on=true;g.inTrapId=null;
     g.floor=currentFloorNum();g.latched.clear();
+    for(const A of g.allies)if(A.type==='wolf'){
+      A.x=clamp(g.x+(g.face||1)*34,ar().x0+24,ar().x1-24);
+      A.y=g.y;A.state='trot';A.stateT=0;A.target=null;
+    }
     snapCamera();
     if(T.purpose==='boss'){
       say(T.to.area===1?'Tầng 2 · '+(g.solved?'Đấu trường '+def().boss:'Mở sách trả bài trước khi đánh '+def().boss):'Quay lại Tầng 1',2.2);
@@ -2588,14 +2604,14 @@ function lureOutside(f,dt){
   if(Math.abs(delta)<1)f.dir=g.x<f.x?-1:1;
   return true;
 }
-function supportHit(f,amount){
+function supportHit(f,amount,by='weapon'){
   const before=f.hp??100;
-  if(before<=50||g.dead.includes(f.id))return;
-  f.hp=Math.max(50,before-amount);
-  f.hurtT=.25;f.dazed=f.hp===50?1.65:.34;
-  if(f.kind==='walk'){f.state='recover';f.stateT=.35}
-  if(f.hp===50)pop(f.x,fy(f)-58,f.kind==='snap'||f.kind==='shoot'?'Choáng!':'Đạp đầu!',1);
-  updateSave();
+  if(before<=0||g.dead.includes(f.id))return;
+  f.hp=Math.max(0,before-amount);
+  if(f.hp<=0){killFoe(f,by);return;}
+  f.hurtT=.25;f.dazed=.34;
+  if(f.kind==='walk'){f.state='recover';f.stateT=.32;}
+  scheduleSave();
 }
 function drawWound(f){
   if(!(f.hp<100))return;
@@ -2671,8 +2687,21 @@ function updateFoes(dt,fdt,y0,overlappingNow){
         f.t+=fdt;
         const ox=f.x, oy=f.yy??f.y, mid=(f.x0+f.x1)/2, amp=(f.x1-f.x0)/2;
         f.x=mid+Math.sin(f.t*(f.rate||.95))*amp;
-        f.yy=f.y+Math.sin(f.t*(2.1+f.wing*.19))*(16+f.wing*1.7);
-        f.vx=(f.x-ox)/Math.max(0.001,fdt);f.vy=(f.yy-oy)/Math.max(0.001,fdt);
+        // Quái bay định kỳ đáp xuống thấp để người chơi có cơ hội đạp đầu từ mặt đất/bệ!
+        const swoopRate=(Math.abs(px-f.x)<220&&!g.inTrapId)?1.25:1.0;
+        f.swoopT=(f.swoopT??((f.x0%37)*0.11))+fdt*swoopRate;
+        const cyc=f.swoopT%4.2;
+        const cruiseY=f.y+Math.sin(f.t*(2.1+f.wing*.19))*(14+f.wing*1.4);
+        let targetY=cruiseY;
+        if(cyc>=2.2){
+          const u=(cyc-2.2)/2.0, dip=Math.sin(u*Math.PI), dipCurve=dip*dip;
+          const plat=g.L.plats.find(p=>p.area===f.area&&p.y<FLOOR-60&&p.y>f.y+12&&f.x>=p.x-10&&f.x<=p.x+p.w+10);
+          const floorRef=plat?plat.y:FLOOR;
+          const lowY=Math.min(FLOOR-48,Math.max(f.y+42,floorRef-54));
+          targetY=cruiseY+(lowY-cruiseY)*dipCurve;
+        }
+        f.yy=oy+(targetY-oy)*(1-Math.exp(-8*fdt));
+        if(fdt>1e-4){f.vx=(f.x-ox)/fdt;f.vy=(f.yy-oy)/fdt;}
         if(Math.abs(f.vx)>2)f.dir=f.vx>0?1:-1;
       } else {f.vx=0;f.vy=0;}
     } else if(f.kind==='snap'){
@@ -2734,11 +2763,11 @@ function updateFoes(dt,fdt,y0,overlappingNow){
   }
 }
 
-// Chỉ đạp đầu hoặc bẫy sàn mới hạ quái:
+// Đạp đầu, bẫy sàn, trợ thủ hoặc vũ khí đều hạ được quái thường:
 // CHỈ cấp chữ sau khi quái giữ chữ thật sự bị hạ, và cho đúng chữ đó bay vào túi đúng 1 lần!
 function killFoe(f,by){
   if(g.dead.includes(f.id))return;
-  if(!['stomp','trap','summon'].includes(by))return;
+  if(!['stomp','trap','summon','weapon'].includes(by))return;
   f.hp=0;g.dead.push(f.id);
   const fx=f.kind==='snap'?snapMouth(f).x:f.x, y=fy(f)-20;
   burst(fx,y,by==='stomp'?'#fff2a8':'#ffb15a',14);
@@ -2833,7 +2862,7 @@ function damageBossTemp(amount){
   g.bossHurtFlash=.18;
   g.bossStun=Math.max(g.bossStun,g.bossAssist===50?1.8:.3);
   if(g.bossAssist===50)pop(bossPos().x,bossPos().headY-34,'Đã đủ 50% · Đạp đầu!');
-  updateSave();
+  scheduleSave();
 }
 function bossTick(dt,y0,overlappingNow){
   if(!g.solved||g.area!==1||g.bossMarks<=0||modal)return;
@@ -2922,10 +2951,10 @@ function collect(k){
   } else if(r==='wolf'){
     g.allies.push({
       type:'wolf',t:0,x:g.x+(g.face||1)*34,y:g.y,vx:0,vy:0,face:g.face||1,
-      life:12,used:false,state:'trot',stateT:0,phase:0,headAng:0,
+      killsLeft:2,state:'trot',stateT:0,phase:0,headAng:0,
       target:null,pounceStart:null,pounceEnd:null,hitBoss:false
     });
-    say('Totem sói · Linh hồn sói dẫn đường và vồ quái!',2.2);
+    say('Totem sói · Linh hồn sói sẽ hạ 2 quái phía trước!',2.2);
   }
   ensureValidWeapon();syncWalletInv();hud();updateSave();
 }
@@ -2949,17 +2978,17 @@ function shoot(){
   if(g.activeWeapon==='rpg'&&g.rpg>0){
     g.rpg--;g.fireCD=.68;tone(205,52,.19,'sawtooth',0,.14);
     g.shots.push({kind:'rocket',area:g.area,x:g.x+dir*32,y:muzzle,vx:dir*510,vy:0,life:1.25});
-    ensureValidWeapon();syncWalletInv();updateSave();hud();return;
+    ensureValidWeapon();syncWalletInv();scheduleSave();hud();return;
   }
   if(g.activeWeapon==='gun'&&g.ammo>0){
     g.ammo--;g.fireCD=0.11;
     g.shots.push({kind:'bullet',area:g.area,x:g.x+dir*31,y:muzzle+(Math.random()*3-1.5),vx:dir*740,vy:0,life:0.68,synergy:g.hourglass>0});
-    ensureValidWeapon();syncWalletInv();updateSave();hud();return;
+    ensureValidWeapon();syncWalletInv();scheduleSave();hud();return;
   }
   if(g.activeWeapon==='fire'&&g.fire>0){
     g.fire--;g.fireCD=0.30;
     g.shots.push({kind:'ball',area:g.area,x:g.x+dir*31,y:muzzle,vx:dir*350,vy:-75,life:2.0,bounces:0,synergy:g.hourglass>0});
-    ensureValidWeapon();syncWalletInv();updateSave();hud();return;
+    ensureValidWeapon();syncWalletInv();scheduleSave();hud();return;
   }
   say('Hết lửa và đạn · mua thêm ở chợ giữa hai màn!',1.5);
 }
@@ -2983,7 +3012,7 @@ function updateShots(dt){
       const ey=f.kind==='snap'?snapMouth(f).y+18:fy(f);
       const hitX=26+(s.kind==='bullet'?Math.abs(s.x-ox)*0.5:0);
       if(Math.abs(s.x-fx)<hitX&&s.y>ey-48&&s.y<ey+6){
-        if(s.kind!=='rocket')supportHit(f,s.kind==='ball'?35:15);dead=true;
+        if(s.kind!=='rocket')supportHit(f,s.kind==='ball'?50:25,'weapon');dead=true;
         if(s.synergy)burst(fx,ey-20,'#9beeff',10);
       }
     }
@@ -2996,7 +3025,12 @@ function updateShots(dt){
       if(Math.abs(s.x-b.x)<b.w*0.42&&s.y>b.headY&&s.y<b.y){dead=true;if(s.kind!=='rocket')damageBossTemp(s.kind==='ball'?14:6);}
     }
     if(dead&&s.kind==='rocket'){
-      for(const f of g.foes)if(f.area===g.area&&Math.hypot(f.x-s.x,fy(f)-22-s.y)<116)supportHit(f,50);
+      for(const f of g.foes){
+        if(g.dead.includes(f.id)||f.area!==g.area)continue;
+        const fx=f.kind==='snap'?snapMouth(f).x:f.x;
+        const fy0=f.kind==='snap'?snapMouth(f).y:fy(f)-22;
+        if(Math.hypot(fx-s.x,fy0-s.y)<116)supportHit(f,100,'weapon');
+      }
       if(g.L.isBoss&&g.area===1&&g.solved&&Math.hypot(bossPos().x-s.x,bossPos().y-56-s.y)<159)damageBossTemp(25);
       burst(s.x,s.y,'#ff6432',25);burst(s.x,s.y,'#ffea72',19);tone(90,28,.23,'triangle',0,.3);g.shake=.13;
     }
@@ -3036,19 +3070,18 @@ function updateAllies(dt){
       }
       if(A.t>2.3)g.allies.splice(j,1);
     } else if(A.type==='wolf'){
-      A.life-=dt;
-      if(A.life<=0){g.allies.splice(j,1);continue;}
+      if(A.killsLeft<=0&&A.state!=='land'){burst(A.x,A.y-16,'#a8f0ff',14);g.allies.splice(j,1);continue;}
       for(const f of foesAhead(340))f.warn=0.3;
       const ox=A.x;
       const bossTarget=(g.L.isBoss&&g.solved&&g.area===1&&g.bossMarks>0&&!A.hitBoss)?{isBoss:true,x:bossPos().x,y:bossPos().y-30}:null;
-      const foeTarget=!A.used?(foesAhead(290)[0]||bossTarget):null;
+      const foeTarget=A.killsLeft>0?(foesAhead(290)[0]||bossTarget):null;
 
       if(A.state==='trot'){
         // Dẫn đường chạy nước kiệu phía trước người chơi
         const leadX=clamp(g.x+(g.face||1)*94,ar().x0+24,ar().x1-24);
         const leadY=surfaceTop(leadX,g.y-80)??FLOOR;
-        A.x+=(leadX-A.x)*Math.min(1,dt*4.5);
-        A.y+=(Math.min(FLOOR,leadY)-A.y)*Math.min(1,dt*6.5);
+        A.x+=(leadX-A.x)*(1-Math.exp(-4.5*dt));
+        A.y+=(Math.min(FLOOR,leadY)-A.y)*(1-Math.exp(-6.5*dt));
         if(Math.abs(A.x-ox)>0.4)A.face=A.x>ox?1:-1; else A.face=g.face||1;
         A.phase+=Math.abs(A.x-ox)/18+dt*1.8;
         // Hướng đầu bám theo mục tiêu phía trước
@@ -3095,17 +3128,20 @@ function updateAllies(dt){
           if(tgt?.isBoss){
             A.hitBoss=true;damageBossTemp(16);burst(tx,ty-14,'#a8f0ff',16);
           } else if(tgt&&!g.dead.includes(tgt.id)&&tgt.area===g.area){
-            killFoe(tgt,'summon');burst(tx,ty-16,'#a8f0ff',16);A.used=true;
+            killFoe(tgt,'summon');burst(tx,ty-16,'#a8f0ff',16);A.killsLeft--;
           }
           A.state='land';A.stateT=0;A.target=null;
         }
       } else if(A.state==='land'){
-        // Tiếp đất rồi quay lại dẫn đường
+        // Tiếp đất rồi quay lại dẫn đường (hoặc biến mất sau khi hạ đủ 2 quái!)
         A.stateT+=dt;
         const gY=surfaceTop(A.x,A.y-20)??FLOOR;
-        A.y+=(Math.min(FLOOR,gY)-A.y)*Math.min(1,dt*14);
+        A.y+=(Math.min(FLOOR,gY)-A.y)*(1-Math.exp(-14*dt));
         A.headAng*=0.8;
-        if(A.stateT>=0.22){A.state='trot';A.stateT=0;}
+        if(A.stateT>=0.22){
+          if(A.killsLeft<=0){burst(A.x,A.y-16,'#a8f0ff',16);g.allies.splice(j,1);continue;}
+          A.state='trot';A.stateT=0;
+        }
       }
     }
   }
@@ -3113,6 +3149,7 @@ function updateAllies(dt){
 
 // ---------- Hiệu ứng hạt ----------
 function burst(x,y,color,n=10){
+  if(g.fx.length>180)g.fx.splice(0,g.fx.length-160);
   for(let k=0;k<n;k++){
     const a=k/n*Math.PI*2+Math.random()*0.3, sp=55+(k%3)*38+Math.random()*20;
     g.fx.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-35,life:0.45,maxLife:0.45,color});
@@ -3683,7 +3720,7 @@ function drawTrap(tr){
      for(let j=0;j<3;j++)rect(side*(4+j*3)-2,3+j*3,4,3,color);
    }
    if(arming){
-     for(let j=0;j<Math.ceil(tr.armT*18);j++){
+     for(let j=0;j<Math.ceil((tr.armT/TRAP_ARM_TIME)*9);j++){
        const xx=[-1,1,-2,-4,-1,2,0,-2,1][j%9];
        rect(xx-2,j*3-2,5,4,'#34101b');rect(xx,j*3-2,2,3,'#ff7940');
      }
@@ -4714,7 +4751,6 @@ function drawLanternProp(l){
 // ---------- 10. Khung hình chính (KHÔNG CÒN lớp phủ đen toàn khung!) ----------
 function render(){
   if(!g||mode==='home'||mode==='ending')return;
-  fitCanvas();
   cx.setTransform(S,0,0,S,0,0);
   cx.imageSmoothingEnabled=false;
 
@@ -4729,10 +4765,13 @@ function render(){
 
   for(const l of L.lanterns)if(l.area===a.k&&vis(l.x))drawLanternProp(l);
   for(const s of L.signs)if(s.area===a.k&&vis(s.x))drawSign(s);
+  let pitGrad=null;
   for(const pt of L.pits)if(pt.area===a.k&&pt.x<right&&pt.x+pt.w>left){
-    const pg=cx.createLinearGradient(0,FLOOR,0,FLOOR+150);
-    pg.addColorStop(0,'rgba(8,12,24,.42)');pg.addColorStop(.55,'rgba(6,8,18,.84)');pg.addColorStop(1,'rgba(3,4,10,.97)');
-    cx.fillStyle=pg;cx.fillRect(pt.x,FLOOR,pt.w,260);
+    if(!pitGrad){
+      pitGrad=cx.createLinearGradient(0,FLOOR,0,FLOOR+150);
+      pitGrad.addColorStop(0,'rgba(8,12,24,.42)');pitGrad.addColorStop(.55,'rgba(6,8,18,.84)');pitGrad.addColorStop(1,'rgba(3,4,10,.97)');
+    }
+    cx.fillStyle=pitGrad;cx.fillRect(pt.x,FLOOR,pt.w,260);
   }
   for(const s of L.ground)if(s.area===a.k&&s.x<right&&s.x+s.w>left)drawGroundSeg(s,pal);
   // Vẽ bẫy sàn (đè lên mặt đất khi đóng, khoét khoang hố có đáy khi mở!)
@@ -4827,7 +4866,7 @@ function hud(){
   if(g.hero>0)buffs.push('<span class="buff gold">★ Siêu nhân '+Math.ceil(g.hero)+'s</span>');
   if(g.slow>0)buffs.push('<span class="buff">Chậm '+Math.ceil(g.slow)+'s</span>');
   const wolf=g.allies.find(al=>al.type==='wolf');
-  if(wolf)buffs.push('<span class="buff">🐺 Sói '+Math.ceil(wolf.life)+'s</span>');
+  if(wolf)buffs.push('<span class="buff">🐺 Sói ×'+wolf.killsLeft+'</span>');
 
   const zoneTitle=g.area===1
     ? (esc(def().n)+' · '+esc(g.L.subName||(g.L.isBoss?'Đấu trường Boss':'Tầng 2')))
@@ -4963,7 +5002,7 @@ function start(i,snap=null){
   mode='play';held={};fireHeld=0;modal='';returnModal='';jumpBuffer=0;updateDpadVisual();
   $('#endStage').hidden=true;$('#pane').hidden=true;$('#home').hidden=true;
   $('#controls').hidden=false;$('#hud').hidden=false;$('#notice').hidden=true;
-  hud.old='';updateSave();hud();
+  hud.old='';_lastPromptKey='';fitCanvas();updateSave();hud();
 
   if(snap){
     say('Đã khôi phục màn '+(i+1)+' · '+(g.night?'Ban đêm':'Ban ngày')+(g.L.maxFloors===2?' · 2 tầng':''),2.4);
@@ -4984,8 +5023,8 @@ function guide(first=false){
     +'<ol>'
     +'<li><b>Di chuyển & nhảy.</b> Máy tính: ← → chạy, Space nhảy (thả sớm nhảy thấp, giữ nhảy cao), ↑ ↓ leo thang / vào cổng, ↓ cúi, E mở sách, F bắn, Q đổi vũ khí, 1/2/3 chọn lửa/tiểu liên/RPG, R gọi thú cưỡi đã mua, 4–7 dùng đồng hồ cát, băng tinh, sói hoặc hộ vệ, G ném lưới. Điện thoại: giữ hướng góc trái dưới, <b>chạm vùng chơi trống để nhảy</b>.</li>'
     +'<li><b>Ba phân cảnh.</b> Việt Nam (1–6): đọc câu khuyết trước rồi hạ quái thu 3 từ chọn đáp án. Trung Quốc (7–11): hạ quái thu đủ 4–5 khối từ để xếp câu (bấm lại thẻ đã chọn để gỡ riêng thẻ đó). Hogwarts (12–15): tìm từ khóa rồi đặt câu để AI chấm trực tuyến. Nếu cần sửa, đọc câu sửa rồi tiếp tục.</li>'
-    +'<li><b>Nhử quái.</b> Đứng trên bệ, đợi quái đi ra rồi nhảy xuống đạp đầu. Vũ khí làm yếu quái. Sói, Thánh Gióng, Lữ Bố và Đại pháp sư hạ ngay quái thường khi đánh trúng và thu chữ cho bạn.</li>'
-    +'<li><b>Bẫy sàn & 3 lần trúng đòn.</b> Đứng liên tục 0,5 giây trên ô bẫy sẽ mở sàn rơi xuống hố giữ người trong 5 giây trước khi mở thang leo ra; rời bẫy trước 0,5 giây sẽ hủy đếm. Trúng 3 đòn riêng biệt mới mất 1 mạng (Khiên lá sen đỡ trọn 1 đòn).</li>'
+    +'<li><b>Nhử quái.</b> Đứng trên bệ, đợi quái đi ra rồi nhảy xuống đạp đầu. Vũ khí hạ được toàn bộ quái thường và rút tối đa 50% máu boss (vẫn cần đạp đầu boss 3 lần). Sói (hạ 2 quái rồi biến mất), Thánh Gióng, Lữ Bố và Đại pháp sư hạ ngay quái thường khi đánh trúng và thu chữ cho bạn.</li>'
+    +'<li><b>Bẫy sàn & 3 lần trúng đòn.</b> Đứng liên tục 0,3 giây trên ô bẫy sẽ mở sàn rơi xuống hố giữ người trong 5 giây trước khi mở thang leo ra; rời bẫy trước 0,3 giây sẽ hủy đếm. Trúng 3 đòn riêng biệt mới mất 1 mạng (Khiên lá sen đỡ trọn 1 đòn).</li>'
     +'<li><b>Tầng 2 & vật phẩm hỗ trợ.</b> 5/15 màn có thêm không gian Tầng 2 tách biệt (nhấn ↑ hoặc E tại cổng để đi hai chiều. Sách và cửa đích luôn ở tầng cao nhất). Mỗi màn có tối đa 4 vật phẩm hỗ trợ khác loại và không lặp lại trong bất kỳ 3 màn liên tiếp nào.</li>'
     +'<li><b>Xu & Chợ vũ khí.</b> Mỗi màn tối đa 20 xu trên đường, hạ boss thưởng thêm 30 xu, ví tiền mang sang màn sau. Chợ mở giữa hai màn bán <b>Lửa (火) — 15 xu</b>, <b>Súng tiểu liên — 20 xu</b>, RPG 25 xu, thú cưỡi 15 xu, lưới 8 xu, khiên và la bàn.</li>'
     +'<li><b>Ba trận Boss (màn 6, 11, 15).</b> Boss cần đúng <b>3 cú đạp đầu hợp lệ</b> (rời vùng đầu rồi rơi xuống lại). Vũ khí và trợ thủ cộng lại chỉ rút tối đa 50% máu boss. Trả bài xong mới đánh boss. Nút Tắt âm điều khiển cả nhạc và hiệu ứng.</li>'
@@ -5894,9 +5933,13 @@ addEventListener('blur',()=>{held={};fireHeld=0;jumpPointers.clear();updateDpadV
 // ---------- Vòng lặp hiển thị ----------
 const logoContext=$('#logo').getContext('2d');let lastLogo=-1;
 function loop(ts){
-  const dt=Math.min(0.045,(ts-(frameTime||ts))/1000);
+  const dt=clamp((ts-(frameTime||ts))/1000,0,0.045);
   frameTime=ts;clock+=dt;
-  if(mode==='play'){tick(dt);render();}
+  if(mode==='play'&&dt>0){
+    if(dt>0.025){tick(dt*0.5);tick(dt*0.5);}
+    else tick(dt);
+    render();
+  }
   else if(mode==='ending'){renderEnding(dt);}
   else if(mode==='home'&&pics.title?.complete&&pics.title.naturalWidth&&ts-lastLogo>33){
     lastLogo=ts;
