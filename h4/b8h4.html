@@ -1144,6 +1144,7 @@ function nextRoutes(i){
  return [1,2,3].map(j=>firstIn((w+j)%3)).filter(k=>!progress.done[k])
 }
 function nextAfter(i){return isBoss(i)?(nextRoutes(i)[0]??0):i+1}
+const combatLimit=i=>isBoss(i)?210:90;
 let routeImg=null,routeIndex=-1;
 function loadTerrain(i){
  if(routeIndex===i)return;
@@ -1151,7 +1152,8 @@ function loadTerrain(i){
  im.decoding='async';im.onload=()=>{im.ready=true};im.src=SB_EMBEDDED['map'+i]
 }
 function photo(t){
- const p=clamp(t/90,0,1),q=p+.52*p*(1-p);
+ const lim=current?combatLimit(current.stage):90;
+ const p=clamp(t/lim,0,1),q=p+.52*p*(1-p);
  const width=Math.max(W+34,H*.806),height=width*1983/793;
  const focus=.5+.103*Math.sin(current.stage*1.86+q*5.7);
  return {x:-12-(width-W-24)*focus,y:H-height+12+(height-H-24)*q,width,height}
@@ -1231,40 +1233,47 @@ let drawWorld=()=>{};
 
 
 function glowOn(g,x,y,r,c,alpha){g.save();g.globalAlpha=alpha;let a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,c);a.addColorStop(1,'transparent');g.fillStyle=a;g.fillRect(x-r,y-r,r*2,r*2);g.restore()}
+const BUFF_TIME=32;
 const kit={
  spread:['Đa nòng','Tăng thêm hai luồng đạn, tối đa 7 luồng.','Ⅲ','#ae4321'],
- electric:['Đạn điện','Trong 20 giây, đạn mạnh hơn và làm địch tê liệt thoáng chốc.','ϟ','#0b7898'],
- storm:['Sấm sét','Sét truyền qua tối đa 3 mục tiêu mỗi 1,6 giây trong 20 giây.','↯','#673f9c'],
+ electric:['Đạn điện','Trong 32 giây, đạn mạnh hơn và làm địch tê liệt thoáng chốc.','ϟ','#0b7898'],
+ storm:['Sấm sét','Sét truyền qua tối đa 3 mục tiêu mỗi 1,6 giây trong 32 giây.','↯','#673f9c'],
  emp:['Bom EMP','Quét sạch lính và đạn địch trên màn hình. Giữ lại các mảnh chữ.','EMP','#117769'],
  nuke:['Bom hạt nhân','Nổ quanh mục tiêu, gây sát thương lớn cả khiên xe và boss đã lộ giáp.','☢','#a1321c'],
  heat:['Bom tầm nhiệt','Phóng 6 đầu đạn tự bám đuổi. Ưu tiên lính mang chữ.','➤','#b56419'],
- shield:['Khiên','Chặn thêm một lần trúng đạn, tối đa ba lớp.','◇','#314b89'],
- repair:['Sửa chữa','Bổ sung một lớp khiên bảo vệ.','✚','#8d2525']
+ shield:['Áo giáp','Khiên giáp chặn thêm một lần trúng đạn, tối đa ba lớp.','◇','#314b89'],
+ repair:['Hồi mạng','Hồi phục +1 mạng (nếu đủ 3 mạng thì cộng thêm 1 lớp áo giáp).','✚','#8d2525']
 };
 Object.assign(kit,{
  carpet:['Bom chùm','B-2 thả một loạt năm quả phủ ngang khu vực mục tiêu.','5','#9d451d'],
- wing:['Biên đội','Hai tiêm kích hộ tống nhắm bắn mục tiêu trong 10 giây.','W','#1a685a'],
- chute:['Đặc công','Đặc công nhảy dù xuống và bắn yểm trợ trong 8 giây.','P','#365321'],
- vortex:['Lốc biển','Vòi rồng hút máy bay địch, gây sát thương trong 6 giây.','V','#0a6a85'],
- blade:['Kiếm sĩ','Kiếm sĩ Quang Vũ lao tới chém địch bằng kiếm ánh sáng trong 6 giây.','K','#19789f'],
- carrier:['Mẫu hạm','Mẫu hạm Thiên Hà đánh chặn toàn bộ đạn và tia địch trong 6 giây.','M','#4153a7'],
- beam:['Sét năng lượng','Thay đạn thường bằng một luồng sét liên tục trong 5 giây. Quét ngang để đánh địch. Tự trả súng chính khi boss còn 1 HP.','L','#6f37a5'],
- worm:['Sâu cát','Sâu cát trồi lên tấn công các mục tiêu trong 7 giây.','S','#8c4b13']
+ wing:['Biên đội','Hai tiêm kích hộ tống nhắm bắn mục tiêu trong 16 giây.','W','#1a685a'],
+ chute:['Đặc công','Đặc công nhảy dù xuống và bắn yểm trợ trong 14 giây.','P','#365321'],
+ vortex:['Lốc biển','Vòi rồng hút máy bay địch, gây sát thương trong 11 giây.','V','#0a6a85'],
+ blade:['Kiếm sĩ','Kiếm sĩ Quang Vũ lao tới chém địch bằng kiếm ánh sáng trong 11 giây.','K','#19789f'],
+ carrier:['Mẫu hạm','Mẫu hạm Thiên Hà đánh chặn toàn bộ đạn và tia địch trong 11 giây.','M','#4153a7'],
+ beam:['Sét năng lượng','Thay đạn thường bằng một luồng sét liên tục trong 9 giây. Quét ngang để đánh địch. Tự trả súng chính khi boss còn 1 HP.','L','#6f37a5'],
+ worm:['Sâu cát','Sâu cát trồi lên tấn công các mục tiêu trong 12 giây.','S','#8c4b13']
 });
 kit.nuke[0]='Bom nhiệt hạch';kit.nuke[1]='Thiêu cháy máy bay trong bán kính nổ và gây sát thương lên boss đã mất khiên.';
 kit.emp[1]='Vô hiệu hóa xe, làm máy bay địch rơi và xóa đạn địch.';
 const payloads=['emp','nuke','heat','carpet'],stock=Object.keys(kit);
-const pools=[['spread','emp','electric','nuke','storm','heat'],['shield','wing','carpet','chute','vortex'],['blade','carrier','beam','worm','storm']];
+const pools=[['spread','shield','emp','electric','nuke','storm','heat'],['shield','wing','carpet','chute','vortex'],['shield','blade','carrier','beam','worm','storm']];
 const supportArt=['wing','chute','blade','carrier','worm','vortex'];
-const skillTimes={wing:10,chute:8,vortex:6,blade:6,carrier:6,beam:5,worm:7};
+const skillTimes={wing:16,chute:14,vortex:11,blade:11,carrier:11,beam:9,worm:12};
 const traits=['Đạn đỏ','Đạn lửa I','Đạn lửa II','Xuyên giáp I','Xuyên giáp II'];
+const isArmoredStage=i=>isBoss(i)||Boolean(tracks[i])||i>=3;
 function supply(g){
  const pool=pools[g.world],i=g.stage%5,start=i*(5+g.world*5)+i*(i-1)/2;
- return Array.from({length:5+g.stage},(_,n)=>pool[(start+n)%pool.length])
+ const list=Array.from({length:5+g.stage},(_,n)=>pool[(start+n)%pool.length]);
+ if(isArmoredStage(g.stage)){
+  const step=pools[g.world].length===5?4:5;
+  for(let n=1;n<list.length;n+=step)list[n]='shield';
+ }
+ return list
 }
 function startSystems(g){
  const s=g.ship;
- g.fx=[];g.helpers={};g.salvos=[];g.supply=supply(g);g.cursor=0;g.air=[];g.cooldown=0;
+ g.fx=[];g.helpers={};g.salvos=[];g.supply=supply(g);g.cursor=0;g.air=[];g.cooldown=0;g.repairKills=0;g.armorKills=0;
  Object.assign(s,{bombs:[[ 'emp' ],['carpet'],[]][g.world],electric:0,storm:0,zap:0,slow:0,evade:0,turn:0,thrust:0,heading:0,stream:0});
 }
 function completedFlight(g){
@@ -1329,8 +1338,8 @@ function syncSystems(g){
  function chip(k,progress,caption){
   cards.push('<span class="assistChip" style="--bar:'+Math.round(clamp(progress,0,1)*100)+'%;--signal:'+kit[k][3]+'">'+caption+'</span>')
  }
- if(s.electric>0)chip('electric',s.electric/20,'Điện '+Math.ceil(s.electric)+'s');
- if(s.storm>0)chip('storm',s.storm/20,'Sét '+Math.ceil(s.storm)+'s');
+ if(s.electric>0)chip('electric',s.electric/BUFF_TIME,'Điện '+Math.ceil(s.electric)+'s');
+ if(s.storm>0)chip('storm',s.storm/BUFF_TIME,'Sét '+Math.ceil(s.storm)+'s');
  for(let h of Object.values(g.helpers)){
   if(h.k==='beam'&&!h.wait)continue;
   chip(h.k,h.life/skillTimes[h.k],(h.k==='beam'?'Tia sét':kit[h.k][0])+(h.wait?' …':' '+Math.ceil(h.life)+'s')+(h.queued?' +'+h.queued:''))
@@ -1537,12 +1546,12 @@ function pickRoute(){
 
 function instructions(){
  openOverlay(`<div class="modal-header"><h2 class="modal-title">Sổ tay phi công</h2></div><p class="modal-subtitle">Mỗi phân cảnh có 5 màn mở lần lượt. Bạn có thể bắt đầu từ Campuchia, Thái Lan hoặc Liên ngân hà. Qua đủ 15 màn để xem cảnh kết.</p><p class="modal-subtitle">Dùng phím mũi tên, WASD hoặc kéo chuột để bay. Trên điện thoại, kéo ngón tay để điều khiển. Máy bay tự bắn. Nhấn P để tạm dừng và xem kho bom.</p>
- <p class="modal-subtitle">Hạ cả địch thường lẫn địch mang chữ trong tối đa 90 giây. Nếu còn địch hoặc boss khi hết giờ, bạn được chơi lại ngay với món đã mua. Đồng hồ làm bài bắt đầu sau khi kết thúc trận. Chữ tự bay về máy bay. Địch mang đồng xu 张 sẽ thả hỗ trợ, hãy bay lại gần để nhặt.</p>
+ <p class="modal-subtitle">Hạ cả địch thường lẫn địch mang chữ trong tối đa 90 giây (màn boss có 3 phút 30 giây). Nếu còn địch hoặc boss khi hết giờ, bạn được chơi lại ngay với món đã mua. Đồng hồ làm bài bắt đầu sau khi kết thúc trận. Chữ tự bay về máy bay. Địch mang đồng xu 张 sẽ thả hỗ trợ, hãy bay lại gần để nhặt.</p>
  <p class="modal-subtitle"><b>Space hoặc nút bom</b> dùng một quả theo thứ tự hiển thị. EMP quét lính và đạn, bom nhiệt hạch gây nổ diện rộng, bom tầm nhiệt tự tìm địch sau khi phóng. B-2 dùng Space thả bom chùm. Các nâng cấp khác tự bật.</p>
- <p class="modal-subtitle"><b>Mỗi màn có 3 mạng.</b> Khiên đỡ đòn trước khi mất mạng. Hỗ trợ chỉ làm boss mất máu đến 1 HP. Dùng hai luồng đạn chính giữa để kết liễu sau khi phá khiên.</p>
+ <p class="modal-subtitle"><b>Mỗi màn có 3 mạng.</b> Áo giáp/khiên đỡ đòn trước khi mất mạng; hạ địch ở các màn giáp và màn boss có thể rơi thêm áo giáp và hồi mạng. Hỗ trợ chỉ làm boss mất máu đến 1 HP. Dùng hai luồng đạn chính giữa để kết liễu sau khi phá khiên.</p>
  <p class="modal-subtitle"><b>Su-30MK2</b> bắn đạn đỏ, lên đạn lửa từ màn 02 và xuyên giáp từ màn 04. Bom EMP làm máy bay rơi. Bom nhiệt hạch thiêu cháy địch. Bom tầm nhiệt bám đuổi mục tiêu.</p>
  <p class="modal-subtitle"><b>B-2 Spirit</b> tự tàng hình khi đạn áp sát, né và làm chậm đạn trong 1,72 giây, hồi sau 9 giây. Dùng Space để thả bom chùm. Thu xu để gọi biên đội, đặc công, khiên và lốc biển.</p>
- <p class="modal-subtitle"><b>Dune</b> bắn đạn cát. Kiếm sĩ chém địch, mẫu hạm phá đạn, sâu cát tấn công từ dưới. Sét năng lượng thay đạn trong 5 giây, hãy bay ngang để quét địch. Boss còn 1 HP thì súng chính tự hoạt động trở lại. Trợ chiến chờ đến khi có mục tiêu mới bắt đầu tính giờ.</p>
+ <p class="modal-subtitle"><b>Dune</b> bắn đạn cát. Kiếm sĩ chém địch, mẫu hạm phá đạn, sâu cát tấn công từ dưới. Sét năng lượng thay đạn trong 9 giây, hãy bay ngang để quét địch. Boss còn 1 HP thì súng chính tự hoạt động trở lại. Trợ chiến chờ đến khi có mục tiêu mới bắt đầu tính giờ.</p>
  <p class="modal-subtitle">Ghép câu, điền từ và hội thoại có 2 phút. Điền sai mất 5 giây. Ở màn 5, 10 và 15, thu đủ từ khóa để phá khiên boss, hạ boss rồi viết đoạn văn (20–80, 30–80 hoặc 50–80 chữ Hán) trong 3, 5 hoặc 9 phút. Google Gemini chấm trên thang 10 điểm chuẩn HSK 4 (đạt ≥ 5/10).</p>
  <p class="modal-subtitle">Thắng màn nhận một xu Zhanglaoshi để chọn một món ở trạm tiếp tế. Món đã chọn dùng cho màn kế tiếp, kể cả khi thử lại. Sau mỗi boss, chọn chặng tiếp theo trước khi mua. Số địch mang vật phẩm tăng dần từ 5 đến 19.</p><div class="modal-actions"><button id="howClose" class="button primary">Đã hiểu</button></div>`,'how');$('howClose').onclick=closeOverlay;
 }
@@ -1669,7 +1678,8 @@ function prepare(g){
 function syncHud(){
  if(!current)return;const g=current,s=g.ship;
  textSet('hudLives','♥'.repeat(Math.max(0,s.hp))+'♡'.repeat(3-Math.max(0,s.hp)));
- textSet('hudTime',formatTime(90-g.elapsed));$('hudTime').classList.toggle('urgent',g.elapsed>=75);
+ const lim=combatLimit(g.stage);
+ textSet('hudTime',formatTime(lim-g.elapsed));$('hudTime').classList.toggle('urgent',lim-g.elapsed<=15);
  textSet('sideKills',g.boss?'BOSS':'✈ '+g.kills+'/'+g.total);
  textSet('wordQty','字 '+g.bag.length+'/'+g.pendingWords.length);
  textSet('sideWords',g.bag.slice().reverse().join(' · '));
@@ -1707,6 +1717,24 @@ function dropFrom(e){
  let g=current;
  if(e.token)g.drops.push({x:e.x,y:e.y,kind:'word',value:e.token,age:0,life:10,vx:0,vy:44});
  if(e.gift)g.drops.push({x:clamp(e.x+(e.token?((e.x>W/2?-1:1)*Math.min(W*.41,89+e.token.length*11)):0),40,W-40),y:Math.max(80,e.y-30),kind:e.gift,value:'',age:0,life:10,vx:0,vy:H/9});
+ if(isArmoredStage(g.stage)){
+  const heavyNpc=Boolean(e.ground||e.k===1||e.mini);
+  const offsetX=e.gift||e.token?(e.x>W/2?-56:56):0;
+  if(g.ship.hp<3&&!g.drops.some(d=>d.kind==='repair')){
+   g.repairKills=(g.repairKills||0)+(heavyNpc?2:1);
+   const need=isBoss(g.stage)?2:3;
+   if(g.repairKills>=need){
+    g.repairKills=0;
+    g.drops.push({x:clamp(e.x+offsetX,40,W-40),y:Math.max(80,e.y-18),kind:'repair',value:'',age:0,life:11,vx:0,vy:H/9});
+   }
+  }else if(heavyNpc&&g.ship.shield<3&&e.gift!=='shield'&&!g.drops.some(d=>d.kind==='shield')){
+   g.armorKills=(g.armorKills||0)+1;
+   if(g.armorKills>=3){
+    g.armorKills=0;
+    g.drops.push({x:clamp(e.x+offsetX,40,W-40),y:Math.max(80,e.y-18),kind:'shield',value:'',age:0,life:11,vx:0,vy:H/9});
+   }
+  }
+ }
 }
 function destroyEnemy(e,i){
  let g=current;if(!g||g.enemies[i]!==e)return;g.enemies.splice(i,1);g.kills++;
@@ -1715,16 +1743,21 @@ function destroyEnemy(e,i){
 function equip(k,initial=false){
  let s=current.ship;
  if(isBomb(k)){if(initial)s.bombs.unshift(k);else s.bombs.push(k)}
- if(k==='shield'||(k==='repair'&&s.hp>=3))s.shield=Math.min(3,s.shield+1);
- else if(k==='repair')s.shield=Math.min(3,s.shield+1);
+ if(k==='shield')s.shield=Math.min(3,s.shield+1);
+ else if(k==='repair'){if(s.hp<3)s.hp=Math.min(3,s.hp+1);else s.shield=Math.min(3,s.shield+1);}
  if(k==='spread')s.weapon=Math.min(4,s.weapon+1);
- if(k==='electric'||k==='storm')s[k]+=20; if(k==='beam'&&current.boss?.hp<=1)return;
+ if(k==='electric'||k==='storm')s[k]+=BUFF_TIME; if(k==='beam'&&current.boss?.hp<=1)return;
  if(skillTimes[k])summon(current,k);
 }
 function collect(d,i){
  const g=current;if(!g)return;g.drops.splice(i,1);
  if(d.kind==='word'){if(!g.bag.includes(d.value)){g.bag.push(d.value);floatText(clamp(g.ship.x,92,W-92),g.ship.y-62,d.value,'#ccffef',22);tone(660,.14,'triangle',.03)}}
- else{equip(d.kind);floatText(clamp(g.ship.x,80,W-80),g.ship.y-96,kit[d.kind][0],'#ffdf84',20);tone(990,.19,'triangle',.035)}
+ else{
+  const prevHp=g.ship.hp;
+  equip(d.kind);
+  const label=d.kind==='repair'?(g.ship.hp>prevHp?'+1 mạng ♥':'Áo giáp +1'):kit[d.kind][0];
+  floatText(clamp(g.ship.x,80,W-80),g.ship.y-96,label,'#ffdf84',20);tone(990,.19,'triangle',.035)
+ }
  syncHud();
 }
 function damage(g,e,hp){
@@ -1793,16 +1826,19 @@ function bossGun(b,w,dir){
  const s=bossSize(),x=dir*[.189,.205,.18][w]*s,y=[.153,.185,.196][w]*s,a=bossRoll(b);
  return [b.x+x*Math.cos(a)-y*Math.sin(a),b.y+x*Math.sin(a)+y*Math.cos(a)]
 }
+const BOSS_SPREAD_SCALE=0.7;
 function bossVolley(g,b,s){
- const w=g.world,n=[8,10,14][w],a=aimAngle(b.x,b.y,s.x,s.y);
+ const w=g.world,n=[8,10,10][w],a=aimAngle(b.x,b.y,s.x,s.y);
+ const step=.22*BOSS_SPREAD_SCALE;
+ const w2Arc=Math.PI*2*BOSS_SPREAD_SCALE;
  for(let j=0;j<n;j++){
-  const angle=w===2?j*Math.PI*2/n+b.age*.36:a+(j-(n-1)/2)*.22;
-  const dir=w===2?Math.sign(Math.cos(angle)):j<n/2?-1:1;
+  const angle=w===2?a+(j/(n-1)-.5)*w2Arc+Math.sin(b.age*.6)*.14:a+(j-(n-1)/2)*step;
+  const dir=w===2?(Math.cos(angle)>=0?1:-1):j<n/2?-1:1;
   const [x,y]=bossGun(b,w,dir);
   fireHostile(x,y,angle,172+w*14,j%3===0?'heavy':'normal')
  }
  if(w===1&&Math.floor(b.age/1.55)%2===0)for(const dir of [-1,1]){
-  const [x,y]=bossGun(b,w,dir);fireHostile(x,y,a+dir*.15,144,'missile')
+  const [x,y]=bossGun(b,w,dir);fireHostile(x,y,a+dir*(.15*BOSS_SPREAD_SCALE),144,'missile')
  }
  b.cd=[1.55,1.51,1.37][w];b.salvo=.145
 }
@@ -1889,13 +1925,14 @@ function attackEnemy(e){
 }
 function expireBattle(g){
  if(g.mode!=='combat')return;
- g.elapsed=90;syncHud();
+ const lim=combatLimit(g.stage);
+ g.elapsed=lim;syncHud();
  if(g.reachedEnd){beginWriting();return}
  if(!isBoss(g.stage)&&g.kills===g.total&&g.enemies.length===0){
   for(let j=g.drops.length-1;j>=0;j--)if(g.drops[j].kind==='word')collect(g.drops[j],j);
   if(g.bag.length===g.pendingWords.length){beginPuzzle();return}
  }
- failStage('HẾT GIỜ CHIẾN ĐẤU','Bạn có 90 giây để hạ hết mục tiêu. Hãy thử lại màn này. Vật phẩm đã mua vẫn được giữ.');
+ failStage('HẾT GIỜ CHIẾN ĐẤU','Bạn có '+(isBoss(g.stage)?'3 phút 30 giây':'90 giây')+' để hạ hết mục tiêu. Hãy thử lại màn này. Vật phẩm đã mua vẫn được giữ.');
 }
 
 
@@ -1913,11 +1950,12 @@ function expireBattle(g){
 function hitPlayer(amount=1){const g=current;if(!g||g.mode!=='combat'||g.reachedEnd||g.landing||g.ship.inv>0)return;const s=g.ship;if(s.shield>0){s.shield--;floatText(s.x,s.y-58,'Khiên −1', '#a8f5ff',17);tone(480,.19,'triangle',.04);}else{s.hp=Math.max(0,s.hp-amount);floatText(s.x,s.y-55,'−1 mạng','#ff9595',18);tone(110,.3,'sawtooth',.05);}s.inv=1.5;g.shake=11;makeParticles(s.x,s.y,'#8dd9ff',28,120);syncHud();if(s.hp<=0)failStage('MÁY BAY BỊ BẮN HẠ','Hãy thử lại màn này. Các màn đã qua vẫn được lưu.');}
 function stepCombat(dt){const g=current;if(!g||g.mode!=='combat'||g.paused)return;const s=g.ship;
  if(g.reachedEnd){g.shake*=Math.exp(-6*dt);g.flash=Math.max(0,g.flash-2*dt);stepEffects(dt);clearBanner();if((g.endWait-=dt)<=0)beginWriting();return} if(completedFlight(g))landSafely(g);
+ const lim=combatLimit(g.stage);
  if(g.landing){
- if(g.elapsed+dt>=90-1e-8){expireBattle(g);return}
+ if(g.elapsed+dt>=lim-1e-8){expireBattle(g);return}
  finishWordPickup(g,dt);return
 }
- g.elapsed+=dt;if(g.elapsed>=90-1e-8){expireBattle(g);return}
+ g.elapsed+=dt;if(g.elapsed>=lim-1e-8){expireBattle(g);return}
  s.inv=Math.max(0,s.inv-dt);g.shake*=Math.pow(.075,dt);g.flash=Math.max(0,g.flash-dt*1.9);
  const oldX=s.x,oldY=s.y;let speed=Math.max(430,W*.68);const ks=pressed;let ax=(+!!ks['arrowright']+ +!!ks['d'])-(+!!ks['arrowleft']+ +!!ks['a']),ay=(+!!ks['arrowdown']+ +!!ks['s'])-(+!!ks['arrowup']+ +!!ks['w']);if(ax||ay){let m=Math.hypot(ax,ay);s.x+=ax/m*speed*dt;s.y+=ay/m*speed*dt;}
  else if(g.pointerActive){s.x+=(g.shipTarget.x-s.x)*Math.min(1,dt*13);s.y+=(g.shipTarget.y-s.y)*Math.min(1,dt*13);}
@@ -2043,7 +2081,7 @@ function loop(now){
  let real=Math.max(0,(now-lastTime)/1000);lastTime=now;
  if(!current.paused&&!document.hidden){
  if(current.mode==='combat'){
- if(real>.25&&!current.reachedEnd&&!current.landing){current.elapsed+=real-.25;if(current.elapsed>=90)expireBattle(current)}
+ if(real>.25&&!current.reachedEnd&&!current.landing){current.elapsed+=real-.25;if(current.elapsed>=combatLimit(current.stage))expireBattle(current)}
  let dt=Math.min(real,.25);while(dt>0&&current.mode==='combat'){let n=Math.min(1/60,dt);stepCombat(n);dt-=n}
  drawGame();
  }else if(['quiz','writing'].includes(current.mode))updateTimer(real);
