@@ -92,6 +92,303 @@ const SKY_BATTLE_BOSSES = Object.freeze({
   },
 });
 
+// Bảng cấu hình chuẩn 13 trò chơi cho Phong Thần Bảng (D1 SCORES_DB)
+const SCORE_GAMES = Object.freeze({
+  'b16h3.html': 6,
+  'b17h3.html': 9,
+  'b18h3.html': 15,
+  'b20h3.html': 15,
+  'b1h4.html': 26,
+  'b2h4.html': 30,
+  'b3h4.html': 15,
+  'b4h4.html': 10,
+  'b5h4.html': 27,
+  'b6h4.html': 4,
+  'b6bh4.html': 16,
+  b7h4: 30,
+  'b8h4.html': 15,
+});
+
+const PLAYER_ID_RE = /^[a-f0-9]{20}$/;
+
+function cleanProfileField(value, maxLen) {
+  if (typeof value !== 'string') return '';
+  return Array.from(value.normalize('NFC').replace(/[\x00-\x1F\x7F-\x9F]/g, ' ').replace(/\s+/g, ' ').trim())
+    .slice(0, maxLen)
+    .join('');
+}
+
+function formatDisplayName(name, className) {
+  if (name && className) return Array.from(`${name} – ${className}`).slice(0, 64).join('');
+  return Array.from(name || className || '').slice(0, 64).join('');
+}
+
+function sanitizeAnswersMap(raw) {
+  const clean = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return clean;
+  for (const [game, total] of Object.entries(SCORE_GAMES)) {
+    const arr = raw[game];
+    if (!Array.isArray(arr)) continue;
+    const valid = [...new Set(arr.filter((u) => Number.isInteger(u) && u >= 0 && u < total))].sort((a, b) => a - b);
+    if (valid.length) clean[game] = valid;
+  }
+  return clean;
+}
+
+function mergeAnswersMaps(prev, next) {
+  const out = {};
+  for (const game of Object.keys(SCORE_GAMES)) {
+    const combined = [...(prev[game] || []), ...(next[game] || [])];
+    if (!combined.length) continue;
+    out[game] = [...new Set(combined)].sort((a, b) => a - b);
+  }
+  return out;
+}
+
+function computeScoreStats(answers) {
+  let points = 0;
+  let complete = 0;
+  for (const [game, units] of Object.entries(answers)) {
+    const total = SCORE_GAMES[game];
+    if (!total || !Array.isArray(units) || !units.length) continue;
+    points += Math.round((100 * units.length) / total);
+    if (units.length === total) complete += 1;
+  }
+  return { points, complete };
+}
+
+async function hashClientIp(request) {
+  const ip = (request.headers.get('CF-Connecting-IP') || '').trim();
+  if (!ip) return '';
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${ip}:zhanglaoshi-scores`));
+  return Array.from(new Uint8Array(digest).slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function parseProfileFromBody(body) {
+  const id = typeof body?.id === 'string' ? body.id.trim().toLowerCase() : '';
+  if (!PLAYER_ID_RE.test(id)) return { error: 'Invalid player id (expected 20 hex chars)', status: 400 };
+  let name = cleanProfileField(body?.name, 40);
+  let className = cleanProfileField(body?.className ?? body?.class_name, 24);
+  if (!name && typeof body?.displayName === 'string') {
+    const legacy = cleanProfileField(body.displayName, 64);
+    const parts = legacy.split(/\s+[–-]\s+/);
+    name = cleanProfileField(parts[0] || '', 40);
+    if (!className && parts.length > 1) className = cleanProfileField(parts.slice(1).join(' - '), 24);
+  }
+  if (!name) return { error: 'Vui lòng nhập họ và tên học viên.', status: 400 };
+  const displayName = formatDisplayName(name, className);
+  return { id, name, className, displayName };
+}
+
+async function handleGetScores(url, env, corsHeaders, startedAt) {
+  if (!env?.SCORES_DB) {
+    return jsonResponse({ error: 'SCORES_DB chưa được cấu hình trên Worker.' }, 503, corsHeaders);
+  }
+  const classFilter = cleanProfileField(url.searchParams.get('class') || '', 24);
+  const stmt = classFilter
+    ? env.SCORES_DB.prepare(
+        `SELECT id, name, class_name, display_name, answers_json, points, complete, updated_at
+         FROM players
+         WHERE points > 0 AND LOWER(class_name) = LOWER(?)
+         ORDER BY points DESC, complete DESC, display_name ASC
+         LIMIT 500`
+      ).bind(classFilter)
+    : env.SCORES_DB.prepare(
+        `SELECT id, name, class_name, display_name, answers_json, points, complete, updated_at
+         FROM players
+         WHERE points > 0
+         ORDER BY points DESC, complete DESC, display_name ASC
+         LIMIT 500`
+      );
+  const res = await stmt.all();
+  const players = (res?.results || []).map((row) => {
+    let answers = {};
+    try {
+      answers = sanitizeAnswersMap(JSON.parse(row.answers_json || '{}'));
+    } catch {
+      answers = {};
+    }
+    return {
+      id: row.id,
+      name: row.name,
+      className: row.class_name || '',
+      displayName: row.display_name,
+      points: Number(row.points) || 0,
+      complete: Number(row.complete) || 0,
+      answers,
+      updatedAt: row.updated_at || '',
+    };
+  });
+  console.log(
+    JSON.stringify({
+      event: 'scores_list',
+      count: players.length,
+      filtered: !!classFilter,
+      durationMs: Date.now() - startedAt,
+    })
+  );
+  return jsonResponse(
+    {
+      ok: true,
+      games: SCORE_GAMES,
+      players,
+      updatedAt: new Date().toISOString(),
+    },
+    200,
+    corsHeaders
+  );
+}
+
+async function handlePostScoreSync(request, env, corsHeaders, startedAt) {
+  if (!env?.SCORES_DB) {
+    return jsonResponse({ error: 'SCORES_DB chưa được cấu hình trên Worker.' }, 503, corsHeaders);
+  }
+  const bodyResult = await readJsonWithLimit(request, MAX_REQUEST_BYTES);
+  if (bodyResult.error) {
+    return jsonResponse({ error: bodyResult.error }, bodyResult.status, corsHeaders);
+  }
+  const profile = parseProfileFromBody(bodyResult.data);
+  if (profile.error) {
+    return jsonResponse({ error: profile.error }, profile.status, corsHeaders);
+  }
+
+  const incomingAnswers = sanitizeAnswersMap(bodyResult.data?.answers);
+  const existing = await env.SCORES_DB.prepare(
+    'SELECT answers_json FROM players WHERE id = ?'
+  )
+    .bind(profile.id)
+    .first();
+
+  let prevAnswers = {};
+  if (existing?.answers_json) {
+    try {
+      prevAnswers = sanitizeAnswersMap(JSON.parse(existing.answers_json));
+    } catch {
+      prevAnswers = {};
+    }
+  }
+
+  const mergedAnswers = mergeAnswersMaps(prevAnswers, incomingAnswers);
+  const { points, complete } = computeScoreStats(mergedAnswers);
+
+  if (points === 0 && !existing) {
+    return jsonResponse(
+      {
+        ok: true,
+        stored: false,
+        player: {
+          id: profile.id,
+          name: profile.name,
+          className: profile.className,
+          displayName: profile.displayName,
+          points: 0,
+          complete: 0,
+          answers: {},
+          updatedAt: new Date().toISOString(),
+        },
+      },
+      200,
+      corsHeaders
+    );
+  }
+
+  const ipHash = await hashClientIp(request);
+  await env.SCORES_DB.prepare(
+    `INSERT INTO players (id, name, class_name, display_name, answers_json, points, complete, ip_hash, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(id) DO UPDATE SET
+       name = excluded.name,
+       class_name = excluded.class_name,
+       display_name = excluded.display_name,
+       answers_json = excluded.answers_json,
+       points = excluded.points,
+       complete = excluded.complete,
+       ip_hash = excluded.ip_hash,
+       updated_at = datetime('now')`
+  )
+    .bind(
+      profile.id,
+      profile.name,
+      profile.className,
+      profile.displayName,
+      JSON.stringify(mergedAnswers),
+      points,
+      complete,
+      ipHash
+    )
+    .run();
+
+  console.log(
+    JSON.stringify({
+      event: 'score_sync',
+      playerIdPrefix: profile.id.slice(0, 6),
+      points,
+      complete,
+      gamesCount: Object.keys(mergedAnswers).length,
+      durationMs: Date.now() - startedAt,
+    })
+  );
+
+  return jsonResponse(
+    {
+      ok: true,
+      stored: true,
+      player: {
+        id: profile.id,
+        name: profile.name,
+        className: profile.className,
+        displayName: profile.displayName,
+        points,
+        complete,
+        answers: mergedAnswers,
+        updatedAt: new Date().toISOString(),
+      },
+    },
+    200,
+    corsHeaders
+  );
+}
+
+async function handlePostScoreProfile(request, env, corsHeaders, startedAt) {
+  if (!env?.SCORES_DB) {
+    return jsonResponse({ error: 'SCORES_DB chưa được cấu hình trên Worker.' }, 503, corsHeaders);
+  }
+  const bodyResult = await readJsonWithLimit(request, MAX_REQUEST_BYTES);
+  if (bodyResult.error) {
+    return jsonResponse({ error: bodyResult.error }, bodyResult.status, corsHeaders);
+  }
+  const profile = parseProfileFromBody(bodyResult.data);
+  if (profile.error) {
+    return jsonResponse({ error: profile.error }, profile.status, corsHeaders);
+  }
+  const ipHash = await hashClientIp(request);
+  const res = await env.SCORES_DB.prepare(
+    `UPDATE players
+     SET name = ?, class_name = ?, display_name = ?, ip_hash = ?, updated_at = datetime('now')
+     WHERE id = ?`
+  )
+    .bind(profile.name, profile.className, profile.displayName, ipHash, profile.id)
+    .run();
+
+  console.log(
+    JSON.stringify({
+      event: 'score_profile',
+      playerIdPrefix: profile.id.slice(0, 6),
+      updated: (res?.meta?.changes || 0) > 0,
+      durationMs: Date.now() - startedAt,
+    })
+  );
+  return jsonResponse(
+    {
+      ok: true,
+      updated: (res?.meta?.changes || 0) > 0,
+      profile,
+    },
+    200,
+    corsHeaders
+  );
+}
+
 // Registry tĩnh tùy chọn cho các game tương lai
 const PROJECTS = Object.freeze({
   marimogu: { type: 'marimogu' },
@@ -962,13 +1259,47 @@ export async function handleRequest(request, env, ctx, fetchImpl) {
         ok: true,
         service: 'zhanglaoshi-ai',
         keyConfigured: !!env?.GEMINI_API_KEY,
+        scoresConfigured: !!env?.SCORES_DB,
         model: (typeof env?.GEMINI_MODEL === 'string' && env.GEMINI_MODEL.trim()) || DEFAULT_GEMINI_MODEL,
         projects: ['marimogu', 'sky-battle', 'generic'],
-        endpoints: ['/api/grade', '/api/grade-essay', '/api/grade-boss', '/api/health'],
+        endpoints: ['/api/grade', '/api/grade-essay', '/api/grade-boss', '/api/scores', '/api/scores/sync', '/api/scores/profile', '/api/health'],
       },
       200,
       corsHeaders
     );
+  }
+
+  if (pathname === '/api/scores' || pathname === '/api/scores/sync' || pathname === '/api/scores/profile') {
+    if (!originCheck.allowed) {
+      return jsonResponse(
+        { error: 'Origin not allowed. Set LOCAL_GRADE_CODE or ALLOWED_ORIGINS if needed.' },
+        403,
+        corsHeaders
+      );
+    }
+    try {
+      if (pathname === '/api/scores' && request.method === 'GET') {
+        return await handleGetScores(url, env, corsHeaders, startedAt);
+      }
+      if ((pathname === '/api/scores' || pathname === '/api/scores/sync') && request.method === 'POST') {
+        return await handlePostScoreSync(request, env, corsHeaders, startedAt);
+      }
+      if (pathname === '/api/scores/profile' && request.method === 'POST') {
+        return await handlePostScoreProfile(request, env, corsHeaders, startedAt);
+      }
+      return jsonResponse({ error: 'Method not allowed' }, 405, corsHeaders);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(
+        JSON.stringify({
+          event: 'scores_error',
+          path: pathname,
+          error: msg.slice(0, 180),
+          durationMs: Date.now() - startedAt,
+        })
+      );
+      return jsonResponse({ error: 'Không thể kết nối dữ liệu Phong Thần Bảng lúc này.' }, 502, corsHeaders);
+    }
   }
 
   if (!['/api/grade', '/api/grade-essay', '/api/grade-boss'].includes(pathname)) {

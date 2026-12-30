@@ -109,6 +109,7 @@ function markDone(qId) {
   progress.wrong = progress.wrong.filter((x) => x !== qId);
   justClearedCampaign = !wasCleared && isCampaignFullyCleared();
   saveProgress();
+  window.HocDuongScores?.record("b7h4", qId - 1);
 }
 function markWrong(qId) {
   if (!progress.wrong.includes(qId)) progress.wrong.push(qId);

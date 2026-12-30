@@ -2,13 +2,20 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "zhanglaoshi-ai",
   "main": "worker.js",
-  "compatibility_date": "2026-12-23",
+  "compatibility_date": "2026-12-30",
   "observability": {
     "enabled": true,
     "traces": {
       "enabled": true
     }
   },
+  "d1_databases": [
+    {
+      "binding": "SCORES_DB",
+      "database_name": "zhanglaoshi-scores",
+      "database_id": "6c894f87-0e1c-4f5b-80d9-798d5d116a5c"
+    }
+  ],
   "vars": {
     "GEMINI_MODEL": "gemini-helium"
   }

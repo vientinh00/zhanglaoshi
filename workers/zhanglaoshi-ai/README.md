@@ -4,6 +4,7 @@ Một Worker duy nhất phục vụ **nhiều game** trong hệ sinh thái `zhan
 - **MariMogu (`h3/b18h3.html`)** — tương thích ngược 100% màn 12–15 (`对`/`错` + tách từ `words`).
 - **Đường băng HSK (`h4/b8h4.html`)** — chấm 3 Boss viết đoạn văn chuẩn **HSK 4**, thang **10 điểm** (đạt `>= 5/10`), phân tích **cốt truyện / liên kết ý câu / semantics / ngữ pháp**, **self-critique**, và **last_result** tự động **tô đậm tất cả từ vựng cho sẵn**.
 - **Các game mới (`generic`)** — nhận tham số động an toàn (`taskType`, `hskLevel`, `keywords`, `minHanzi`, `maxHanzi`, `passScore`, `topic`) mà không cần triển khai Worker mới.
+- **Phong Thần Bảng trực tuyến (`SCORES_DB` — Cloudflare D1 `zhanglaoshi-scores`)** — lưu và đồng bộ điểm của cả 13 game cho toàn lớp theo `playerId` + Tên & Lớp, tính điểm phía máy chủ (`GET /api/scores`, `POST /api/scores/sync`, `POST /api/scores/profile`).
 
 > Thư mục `workers/` không bị script build trong `index.html` sao chép vào `dist/`.
 

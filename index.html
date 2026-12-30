@@ -303,7 +303,9 @@ a { color: inherit; }
 .guest-dialog p { color: var(--muted); }
 .guest-dialog label { display: block; margin: 16px 0 4px; font-weight: 700; }
 .guest-dialog label span { color: var(--muted); font-weight: 400; }
+.guest-dialog label .guest-required { color: #9c2b1e; font-weight: 700; }
 .guest-dialog input { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid #bba17f; border-radius: 4px; font: inherit; }
+.guest-error { margin-top: 10px; color: #9c2b1e; font-size: .88rem; font-weight: 700; }
 .dialog-actions { display: flex; justify-content: end; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .dialog-actions button[value="save"] { border-color: #80412d; background: #80412d; color: #fff8ec; }
 .dialog-actions button[value="save"]:hover { background: #653221; }
@@ -493,10 +495,24 @@ body {
 .ranking-table { width: 100%; border-collapse: collapse; text-align: left; }
 .ranking-table th, .ranking-table td { padding: 10px clamp(6px, 1.8vw, 19px); border-bottom: 1px solid #e4d2b7; overflow-wrap: anywhere; }
 .ranking-table th { background: #ead7b6; color: #45291c; }
-.ranking-table td:nth-child(3) { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ranking-table td:nth-child(4) { font-weight: 700; font-variant-numeric: tabular-nums; }
 .ranking-table td:first-child { font-weight: 700; }
 .ranking-table tr[data-place="1"] { background: #f4e6c9; color: #643622; }
 .ranking-table tr[data-place="2"], .ranking-table tr[data-place="3"] { background: #fcf1dd; }
+.ranking-table tr[data-me="true"] { box-shadow: inset 3px 0 0 #8d3525; }
+.ranking-table tr[data-me="true"] td:nth-child(2) { font-weight: 700; color: #7e2f20; }
+.ranking-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin-top: 10px; }
+.ranking-filter { display: inline-flex; align-items: center; gap: 8px; color: #5b4333; font-size: .88rem; font-weight: 700; }
+.ranking-filter select {
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid #b69367;
+  border-radius: 4px;
+  background: #fffaf1;
+  color: var(--ink);
+  font: inherit;
+}
+.ranking-live { margin-top: 8px; font-size: .85rem; color: #6a523e; }
 .ranking-empty { padding: 14px 18px; color: #6d5544; }
 .ranking-transfer { border-top: 1px solid #e4d2b7; }
 .ranking-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 9px; }
@@ -2069,22 +2085,33 @@ body {
     <section class="ranking-board" aria-label="Xếp hạng học sinh">
       <div class="ranking-caption">
         <h2>Điểm luyện tập HSK</h2>
-        <p>Tính điểm theo số câu đúng hoặc màn đã vượt trong 7 game. Mỗi game tối đa 100 điểm, mỗi câu hoặc màn chỉ ghi điểm một lần.</p>
-        <div id="ranking-modes" class="ranking-actions" aria-label="Chọn nguồn điểm" hidden>
-          <button type="button" data-ranking-mode="class" aria-pressed="true">Bảng lớp đã đăng</button>
-          <button type="button" data-ranking-mode="local" aria-pressed="false">Điểm trên thiết bị</button>
+        <p>Tính điểm theo số câu đúng hoặc màn đã vượt trong 13 game. Mỗi game tối đa 100 điểm, mỗi câu hoặc màn chỉ ghi điểm một lần. Điểm tự động đồng bộ trực tuyến sau khi hoàn thành bài.</p>
+        <div class="ranking-toolbar">
+          <div id="ranking-modes" class="ranking-actions" aria-label="Chọn nguồn điểm">
+            <button type="button" data-ranking-mode="online" aria-pressed="true">Bảng trực tuyến</button>
+            <button type="button" data-ranking-mode="local" aria-pressed="false">Điểm trên thiết bị</button>
+            <button type="button" data-ranking-mode="class" aria-pressed="false" hidden>Bảng lớp đã đăng</button>
+            <button type="button" id="ranking-refresh">Làm mới</button>
+          </div>
+          <label class="ranking-filter" for="ranking-class-filter">
+            Lọc lớp
+            <select id="ranking-class-filter">
+              <option value="">Tất cả lớp</option>
+            </select>
+          </label>
         </div>
+        <p class="ranking-live" id="ranking-live" role="status"></p>
       </div>
       <div class="ranking-table-wrap">
         <table class="ranking-table">
           <caption class="visually-hidden">Thứ hạng theo điểm luyện tập</caption>
-          <thead><tr><th scope="col">Hạng</th><th scope="col">Học viên</th><th scope="col">Điểm</th><th scope="col">Game hoàn thành</th></tr></thead>
+          <thead><tr><th scope="col">Hạng</th><th scope="col">Học viên</th><th scope="col">Lớp</th><th scope="col">Điểm</th><th scope="col">Game hoàn thành</th></tr></thead>
           <tbody id="ranking-rows"></tbody>
         </table>
       </div>
       <p class="ranking-empty" id="ranking-empty">Chưa có kết quả. Hãy chọn game để bắt đầu hoặc nhập tệp kết quả.</p>
       <div class="ranking-transfer">
-        <p>Kết quả lưu trên thiết bị. Đặt tên hiển thị trước khi chơi. Giáo viên có thể nhập nhiều tệp và tải bảng lớp đã gộp.</p>
+        <p>Điểm tự động đồng bộ lên Phong Thần Bảng và lưu dự phòng trên thiết bị. Giáo viên vẫn có thể tải hoặc nhập thêm tệp kết quả JSON.</p>
         <div class="ranking-actions">
           <button type="button" id="ranking-export-mine">Tải kết quả của tôi</button>
           <label for="ranking-import">Nhập kết quả</label>
@@ -2099,16 +2126,17 @@ body {
   </template>
   <!-- STANDALONE CATALOGS END -->
   <dialog id="guest-dialog" class="guest-dialog" aria-labelledby="guest-title">
-    <form id="guest-form" method="dialog">
-      <h2 id="guest-title">Thông tin học viên</h2>
-      <p>Bạn có thể vào học ngay, không cần đăng nhập. Tên và lớp chỉ được lưu trên thiết bị này.</p>
-      <label for="guest-name">Họ và tên <span>(tùy chọn)</span></label>
-      <input id="guest-name" name="guest" maxlength="32" placeholder="Ví dụ: Nguyễn Minh Anh" autocomplete="name">
-      <label for="guest-class">Lớp <span>(tùy chọn)</span></label>
-      <input id="guest-class" name="className" maxlength="20" placeholder="Ví dụ: HSK 4 - K12" autocomplete="off">
+    <form id="guest-form" method="dialog" novalidate>
+      <h2 id="guest-title">Khai báo học viên</h2>
+      <p id="guest-desc">Vui lòng nhập họ tên và lớp của bạn để hệ thống tự động lưu điểm vào Phong Thần Bảng sau khi chơi xong.</p>
+      <label for="guest-name">Họ và tên <span class="guest-required">*</span></label>
+      <input id="guest-name" name="guest" maxlength="40" required placeholder="Ví dụ: Nguyễn Minh Anh" autocomplete="name">
+      <label for="guest-class">Lớp <span class="guest-required">*</span></label>
+      <input id="guest-class" name="className" maxlength="24" required placeholder="Ví dụ: HSK 4 - K12" autocomplete="off">
+      <p id="guest-error" class="guest-error" role="alert" hidden></p>
       <div class="dialog-actions">
-        <button type="submit" value="guest">Học với tư cách khách</button>
-        <button type="submit" value="save">Lưu thông tin</button>
+        <button type="button" id="guest-cancel" hidden>Đóng</button>
+        <button type="submit" id="guest-save" value="save">Lưu và vào học</button>
       </div>
     </form>
   </dialog>
@@ -2418,42 +2446,119 @@ body {
 ]</script>
   <script id="ranking-core">
 (() => {
-  const games = {"b16h3.html": 6, "b1h4.html": 26, "b2h4.html": 30, "b3h4.html": 15, "b4h4.html": 10, "b5h4.html": 27, "b6h4.html": 4};
+  const games = {
+    "b16h3.html": 6,
+    "b17h3.html": 9,
+    "b18h3.html": 15,
+    "b20h3.html": 15,
+    "b1h4.html": 26,
+    "b2h4.html": 30,
+    "b3h4.html": 15,
+    "b4h4.html": 10,
+    "b5h4.html": 27,
+    "b6h4.html": 4,
+    "b6bh4.html": 16,
+    "b7h4": 30,
+    "b8h4.html": 15
+  };
   const key = 'vien-tinh-hoc-duong.phong-than.v1';
   const nameKey = 'vien-tinh-hoc-duong.ten-hoc-vien';
+  const studentNameKey = 'vien-tinh-hoc-duong.ho-ten-hoc-vien';
+  const studentClassKey = 'vien-tinh-hoc-duong.lop-hoc-vien';
+  const playerIdKey = 'vien-tinh-hoc-duong.player-id';
   const kind = 'vien-tinh-phong-than';
+  const apiBase = 'https://zhanglaoshi-ai.truongvinhtien1995.workers.dev';
+  let syncTimer = 0;
+  let syncInFlight = null;
+  let syncDirty = false;
 
-  function cleanName(value) {
+  function cleanField(value, maxLen = 64) {
     if (typeof value !== 'string') return '';
-    return Array.from(value.normalize('NFC').replace(/[\x00-\x1F\x7F-\x9F]/g, ' ').trim()).slice(0, 56).join('');
+    return Array.from(value.normalize('NFC').replace(/[\x00-\x1F\x7F-\x9F]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, maxLen).join('');
   }
 
-  function learnerName() {
-    return cleanName(localStorage.getItem(nameKey));
+  function formatDisplay(name, className) {
+    if (name && className) return cleanField(`${name} – ${className}`, 64);
+    return cleanField(name || className || '', 64);
   }
 
-  function cleanPlayer(player) {
-    if (!player || typeof player.id !== 'string' || !/^[a-f0-9]{20}$/.test(player.id)) return null;
-    const name = cleanName(player.name);
-    if (!name || !player.answers || typeof player.answers !== 'object') return null;
+  function splitLegacy(label) {
+    const clean = cleanField(label, 64);
+    if (!clean) return { name: '', className: '' };
+    const parts = clean.split(/\s+[–-]\s+/);
+    return {
+      name: cleanField(parts[0] || '', 40),
+      className: cleanField(parts.slice(1).join(' - '), 24),
+    };
+  }
+
+  function makeId() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(10)), byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  function getOrCreatePlayerId(localList = null) {
+    try {
+      const saved = (localStorage.getItem(playerIdKey) || '').trim().toLowerCase();
+      if (/^[a-f0-9]{20}$/.test(saved)) return saved;
+      const existing = Array.isArray(localList) && localList.find(p => /^[a-f0-9]{20}$/.test(p?.id));
+      const next = existing ? existing.id : makeId();
+      localStorage.setItem(playerIdKey, next);
+      return next;
+    } catch {
+      return makeId();
+    }
+  }
+
+  function getProfile() {
+    try {
+      let name = cleanField(localStorage.getItem(studentNameKey) || '', 40);
+      let className = cleanField(localStorage.getItem(studentClassKey) || '', 24);
+      if (!name && !className) {
+        const legacy = splitLegacy(localStorage.getItem(nameKey) || '');
+        name = legacy.name;
+        className = legacy.className;
+      }
+      const displayName = formatDisplay(name, className);
+      const id = getOrCreatePlayerId();
+      return { id, name, className, displayName };
+    } catch {
+      return { id: makeId(), name: '', className: '', displayName: '' };
+    }
+  }
+
+  function hasCompleteProfile() {
+    const p = getProfile();
+    return Boolean(p.name && p.className);
+  }
+
+  function cleanAnswers(raw) {
     const answers = {};
+    if (!raw || typeof raw !== 'object') return answers;
     for (const [game, total] of Object.entries(games)) {
-      const saved = player.answers[game];
+      const saved = raw[game];
       if (!Array.isArray(saved)) continue;
       const accepted = [...new Set(saved.filter(unit => Number.isInteger(unit) && unit >= 0 && unit < total))];
       if (accepted.length) answers[game] = accepted.sort((a, b) => a - b);
     }
+    return answers;
+  }
+
+  function cleanPlayer(player) {
+    if (!player || typeof player.id !== 'string' || !/^[a-f0-9]{20}$/.test(player.id)) return null;
+    const legacy = splitLegacy(player.displayName || player.name || '');
+    const name = cleanField(player.className !== undefined ? (player.name || legacy.name) : legacy.name, 40) || cleanField(player.name || '', 40);
+    const className = cleanField(player.className ?? legacy.className, 24);
+    const displayName = formatDisplay(name, className) || cleanField(player.name || '', 64);
+    if (!displayName || !player.answers || typeof player.answers !== 'object') return null;
+    const answers = cleanAnswers(player.answers);
     if (!Object.keys(answers).length) return null;
-    return { id: player.id, name, answers };
+    return { id: player.id, name: name || displayName, className, displayName, answers };
   }
 
   function load() {
     try {
       const data = JSON.parse(localStorage.getItem(key) || '{}');
-      const local = Array.isArray(data?.local) ? data.local.map(player => {
-        const cleaned = cleanPlayer(player);
-        return cleaned && { ...cleaned, identity: cleanName(player.identity) };
-      }).filter(Boolean) : [];
+      const local = Array.isArray(data?.local) ? data.local.map(cleanPlayer).filter(Boolean) : [];
       const shared = Array.isArray(data?.shared) ? data.shared.map(cleanPlayer).filter(Boolean) : [];
       return { local, shared };
     } catch {
@@ -2461,32 +2566,171 @@ body {
     }
   }
 
-  function makeId() {
-    return Array.from(crypto.getRandomValues(new Uint8Array(10)), byte => byte.toString(16).padStart(2, '0')).join('');
-  }
-
   function write(action) {
     const locks = window.navigator?.locks;
     return locks ? locks.request(key, action) : action();
   }
 
+  function canCallApi() {
+    try {
+      return location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    } catch {
+      return false;
+    }
+  }
+
+  function unionAnswers(a, b) {
+    const out = {};
+    for (const game of Object.keys(games)) {
+      const combined = [...(a?.[game] || []), ...(b?.[game] || [])];
+      if (!combined.length) continue;
+      out[game] = [...new Set(combined.filter(u => Number.isInteger(u) && u >= 0 && u < games[game]))].sort((x, y) => x - y);
+    }
+    return out;
+  }
+
+  async function syncCurrent(options = {}) {
+    if (!canCallApi()) return { ok: false, reason: 'offline-origin' };
+    const profile = getProfile();
+    if (!profile.name) return { ok: false, reason: 'missing-profile' };
+    if (syncInFlight && !options.keepalive) {
+      syncDirty = true;
+      await syncInFlight;
+      return syncCurrent(options);
+    }
+    syncDirty = false;
+    const runSync = (async () => {
+      const data = load();
+      const mine = data.local.find(p => p.id === profile.id) || data.local[0];
+      const answers = mine ? mine.answers : {};
+      const hasAnswers = Object.keys(answers).length > 0;
+      const endpoint = hasAnswers ? `${apiBase}/api/scores/sync` : `${apiBase}/api/scores/profile`;
+      const body = hasAnswers
+        ? { id: profile.id, name: profile.name, className: profile.className, displayName: profile.displayName, answers }
+        : { id: profile.id, name: profile.name, className: profile.className, displayName: profile.displayName };
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          keepalive: Boolean(options.keepalive),
+        });
+        if (!res.ok) return { ok: false, status: res.status };
+        const json = await res.json();
+        if (json?.player?.answers && Object.keys(json.player.answers).length) {
+          await write(() => {
+            const cur = load();
+            const idx = cur.local.findIndex(p => p.id === profile.id);
+            const existingAns = idx >= 0 ? cur.local[idx].answers : {};
+            const mergedAnswers = unionAnswers(existingAns, cleanAnswers(json.player.answers));
+            const nextRec = {
+              id: profile.id,
+              name: profile.name,
+              className: profile.className,
+              displayName: profile.displayName,
+              answers: mergedAnswers,
+            };
+            if (idx >= 0) cur.local[idx] = nextRec;
+            else cur.local.unshift(nextRec);
+            localStorage.setItem(key, JSON.stringify(cur));
+          });
+        }
+        return { ok: true, data: json };
+      } catch {
+        return { ok: false, reason: 'network' };
+      }
+    })();
+    syncInFlight = runSync;
+    try {
+      const result = await runSync;
+      return result;
+    } finally {
+      if (syncInFlight === runSync) syncInFlight = null;
+      if (syncDirty && !options.keepalive) {
+        syncDirty = false;
+        scheduleSync();
+      }
+    }
+  }
+
+  function scheduleSync() {
+    syncDirty = true;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => { syncCurrent(); }, 350);
+  }
+
+  async function setProfile(rawName, rawClass) {
+    const name = cleanField(rawName, 40);
+    const className = cleanField(rawClass, 24);
+    const displayName = formatDisplay(name, className);
+    const dataBefore = load();
+    const id = getOrCreatePlayerId(dataBefore.local);
+    try {
+      if (name) localStorage.setItem(studentNameKey, name);
+      else localStorage.removeItem(studentNameKey);
+      if (className) localStorage.setItem(studentClassKey, className);
+      else localStorage.removeItem(studentClassKey);
+      if (displayName) localStorage.setItem(nameKey, displayName);
+      else localStorage.removeItem(nameKey);
+      localStorage.setItem(playerIdKey, id);
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn lưu trữ.
+    }
+    if (name) {
+      try {
+        await write(() => {
+          const cur = load();
+          if (cur.local.length) {
+            const combined = {};
+            for (const item of cur.local) {
+              for (const [g, units] of Object.entries(item.answers)) {
+                combined[g] = [...new Set([...(combined[g] || []), ...units])].sort((a, b) => a - b);
+              }
+            }
+            cur.local = [{ id, name, className, displayName, answers: combined }];
+            localStorage.setItem(key, JSON.stringify(cur));
+          }
+        });
+      } catch {
+        // Không chặn thao tác lưu thông tin.
+      }
+      syncCurrent();
+    }
+    return { id, name, className, displayName };
+  }
+
   async function record(game, unit) {
     if (!Object.hasOwn(games, game) || !Number.isInteger(unit) || unit < 0 || unit >= games[game]) return;
     try {
-      const identity = learnerName();
+      const profile = getProfile();
       await write(() => {
         const data = load();
-        let player = data.local.find(item => item.identity === identity);
+        const id = getOrCreatePlayerId(data.local);
+        let player = data.local.find(item => item.id === id) || data.local[0];
         if (!player) {
-          const id = makeId();
-          player = { id, name: identity || `Khách ${id.slice(0, 4).toUpperCase()}`, identity, answers: {} };
+          const fallbackName = profile.name || `Khách ${id.slice(0, 4).toUpperCase()}`;
+          player = {
+            id,
+            name: fallbackName,
+            className: profile.className,
+            displayName: formatDisplay(fallbackName, profile.className),
+            answers: {},
+          };
           data.local.unshift(player);
+        } else {
+          player.id = id;
+          if (profile.name) {
+            player.name = profile.name;
+            player.className = profile.className;
+            player.displayName = profile.displayName;
+          }
         }
         const units = player.answers[game] ?? [];
         if (units.includes(unit)) return;
-        player.answers[game] = [...units, unit];
+        player.answers[game] = [...units, unit].sort((a, b) => a - b);
         localStorage.setItem(key, JSON.stringify(data));
       });
+      scheduleSync();
     } catch {
       // Kết quả trên bảng không được làm gián đoạn lượt chơi.
     }
@@ -2495,12 +2739,17 @@ body {
   function merge(players) {
     const byId = new Map();
     for (const player of players) {
-      const old = byId.get(player.id);
+      const cleaned = cleanPlayer(player);
+      if (!cleaned) continue;
+      const old = byId.get(cleaned.id);
       if (!old) {
-        byId.set(player.id, { ...player, answers: { ...player.answers } });
+        byId.set(cleaned.id, { ...cleaned, answers: { ...cleaned.answers } });
         continue;
       }
-      for (const [game, units] of Object.entries(player.answers)) {
+      if (cleaned.name) old.name = cleaned.name;
+      if (cleaned.className) old.className = cleaned.className;
+      if (cleaned.displayName) old.displayName = cleaned.displayName;
+      for (const [game, units] of Object.entries(cleaned.answers)) {
         old.answers[game] = [...new Set([...(old.answers[game] ?? []), ...units])].sort((a, b) => a - b);
       }
     }
@@ -2512,11 +2761,12 @@ body {
       let points = 0;
       let complete = 0;
       for (const [game, units] of Object.entries(player.answers)) {
+        if (!games[game]) continue;
         points += Math.round(100 * units.length / games[game]);
         if (units.length === games[game]) complete += 1;
       }
       return { ...player, points, complete };
-    }).sort((a, b) => b.points - a.points || b.complete - a.complete || a.name.localeCompare(b.name, 'vi'));
+    }).sort((a, b) => b.points - a.points || b.complete - a.complete || (a.displayName || a.name).localeCompare(b.displayName || b.name, 'vi'));
   }
 
   function standings(published = []) {
@@ -2524,12 +2774,27 @@ body {
     return rank([...local, ...shared, ...published]);
   }
 
+  async function fetchLeaderboard(classFilter = '') {
+    if (!canCallApi()) return { ok: false, reason: 'offline-origin', players: [] };
+    try {
+      const query = classFilter ? `?class=${encodeURIComponent(classFilter)}` : '';
+      const res = await fetch(`${apiBase}/api/scores${query}`, { cache: 'no-store' });
+      if (!res.ok) return { ok: false, status: res.status, players: [] };
+      const json = await res.json();
+      const players = Array.isArray(json?.players) ? rank(json.players) : [];
+      return { ok: true, players, updatedAt: json?.updatedAt || '' };
+    } catch {
+      return { ok: false, reason: 'network', players: [] };
+    }
+  }
+
   function snapshot(mine, published = []) {
     let players;
     if (mine) {
-      let identity = '';
-      try { identity = learnerName(); } catch { return null; }
-      players = load().local.filter(player => player.identity === identity);
+      const profile = getProfile();
+      const allLocal = load().local;
+      players = allLocal.filter(player => player.id === profile.id);
+      if (!players.length && allLocal.length) players = [allLocal[0]];
     } else players = standings(published);
     if (!players.length) return null;
     return { kind, version: 1, players: players.map(cleanPlayer).filter(Boolean) };
@@ -2555,7 +2820,93 @@ body {
     return players.length;
   }
 
-  window.HocDuongScores = Object.freeze({ record, rank, standings, snapshot, readSnapshot, importResults, storageKey: key });
+  function flushOnExit() {
+    clearTimeout(syncTimer);
+    syncCurrent({ keepalive: true });
+  }
+  window.addEventListener('pagehide', flushOnExit);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushOnExit();
+  });
+
+  // Hộp thoại bắt buộc nhập Tên & Lớp nếu học viên mở thẳng link game mà chưa khai báo
+  function mountGameProfileGate() {
+    if (document.querySelector('#guest-dialog') || hasCompleteProfile() || document.querySelector('#hoc-duong-profile-gate')) return;
+    const host = document.createElement('div');
+    host.id = 'hoc-duong-profile-gate';
+    host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;';
+    const shadow = host.attachShadow({ mode: 'open' });
+    shadow.innerHTML = `<style>
+      :host{all:initial;font-family:"Palatino Linotype",Palatino,Georgia,serif}
+      .bd{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(46,28,19,.72);backdrop-filter:blur(3px)}
+      .box{width:min(430px,100%);padding:24px;border:1px solid #bba17f;border-radius:8px;background:#fff9ed;color:#39271b;box-shadow:0 18px 46px rgba(24,12,6,.45);box-sizing:border-box}
+      h2{margin:0 0 8px;font-size:24px;line-height:1.2}
+      p{margin:0;color:#685446;font-size:15px;line-height:1.5}
+      label{display:block;margin:14px 0 4px;font-weight:700;font-size:15px}
+      .req{color:#9c2b1e}
+      input{width:100%;box-sizing:border-box;min-height:42px;padding:8px 12px;border:1px solid #bba17f;border-radius:4px;background:#fffdf8;color:#39271b;font:15px/1.4 inherit}
+      .err{margin-top:10px;color:#9c2b1e;font-size:14px;font-weight:700}
+      .act{display:flex;justify-content:flex-end;margin-top:16px}
+      button{min-height:40px;padding:8px 18px;border:1px solid #80412d;border-radius:4px;background:#80412d;color:#fff8ec;font:700 15px/1.2 inherit;cursor:pointer}
+      button:hover{background:#653221}
+    </style>
+    <div class="bd" role="dialog" aria-modal="true" aria-labelledby="hd-title">
+      <form class="box" novalidate>
+        <h2 id="hd-title">Khai báo học viên</h2>
+        <p>Nhập họ tên và lớp một lần để hệ thống tự động lưu điểm vào Phong Thần Bảng sau khi chơi xong.</p>
+        <label for="hd-name">Họ và tên <span class="req">*</span></label>
+        <input id="hd-name" maxlength="40" required placeholder="Ví dụ: Nguyễn Minh Anh" autocomplete="name">
+        <label for="hd-class">Lớp <span class="req">*</span></label>
+        <input id="hd-class" maxlength="24" required placeholder="Ví dụ: HSK 4 - K12" autocomplete="off">
+        <p class="err" hidden></p>
+        <div class="act"><button type="submit">Lưu và vào chơi</button></div>
+      </form>
+    </div>`;
+    const form = shadow.querySelector('form');
+    const nameIn = shadow.querySelector('#hd-name');
+    const classIn = shadow.querySelector('#hd-class');
+    const errEl = shadow.querySelector('.err');
+    const cur = getProfile();
+    nameIn.value = cur.name;
+    classIn.value = cur.className;
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const n = cleanField(nameIn.value, 40);
+      const c = cleanField(classIn.value, 24);
+      if (!n || !c) {
+        errEl.textContent = 'Vui lòng nhập đầy đủ cả Họ và tên và Lớp trước khi chơi.';
+        errEl.hidden = false;
+        (!n ? nameIn : classIn).focus();
+        return;
+      }
+      await setProfile(n, c);
+      host.remove();
+    });
+    document.body.appendChild(host);
+    setTimeout(() => (!nameIn.value ? nameIn : classIn).focus(), 30);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountGameProfileGate, { once: true });
+  } else {
+    mountGameProfileGate();
+  }
+
+  window.HocDuongScores = Object.freeze({
+    record,
+    rank,
+    standings,
+    snapshot,
+    readSnapshot,
+    importResults,
+    getProfile,
+    setProfile,
+    hasCompleteProfile,
+    syncCurrent,
+    fetchLeaderboard,
+    games,
+    apiBase,
+    storageKey: key,
+  });
 })();
 
   </script>
@@ -2586,69 +2937,65 @@ const guestButton = document.querySelector('#guest-button');
 const dialog = document.querySelector('#guest-dialog');
 const guestName = document.querySelector('#guest-name');
 const guestClass = document.querySelector('#guest-class');
-const displayNameKey = 'vien-tinh-hoc-duong.ten-hoc-vien';
-const studentNameKey = 'vien-tinh-hoc-duong.ho-ten-hoc-vien';
-const studentClassKey = 'vien-tinh-hoc-duong.lop-hoc-vien';
-let learnerFullName = '';
-let learnerClass = '';
-let displayName = '';
+const guestError = document.querySelector('#guest-error');
+const guestCancel = document.querySelector('#guest-cancel');
+const guestSave = document.querySelector('#guest-save');
+const guestTitle = document.querySelector('#guest-title');
+const scoresApi = window.HocDuongScores;
+let currentProfile = scoresApi ? scoresApi.getProfile() : { id: '', name: '', className: '', displayName: '' };
 
-function formatLearnerLabel(name, cls) {
-  if (name && cls) return `${name} – ${cls}`.slice(0, 56);
-  return (name || cls || '').slice(0, 56);
-}
-
-try {
-  learnerFullName = (localStorage.getItem(studentNameKey) ?? '').trim().slice(0, 32);
-  learnerClass = (localStorage.getItem(studentClassKey) ?? '').trim().slice(0, 20);
-  const legacy = (localStorage.getItem(displayNameKey) ?? '').trim().slice(0, 56);
-  if (!learnerFullName && !learnerClass && legacy) {
-    const parts = legacy.split(/\s+[–-]\s+/);
-    learnerFullName = (parts[0] ?? '').slice(0, 32);
-    learnerClass = (parts.slice(1).join(' - ') ?? '').slice(0, 20);
-  }
-  displayName = formatLearnerLabel(learnerFullName, learnerClass);
-} catch {
-  // Tên tùy chọn vẫn dùng được cho trang hiện tại nếu trình duyệt chặn lưu trữ.
+function isProfileComplete() {
+  return Boolean(currentProfile.name && currentProfile.className);
 }
 
 function updateGuestButton() {
-  guestButton.textContent = displayName || 'Tên – Lớp';
-  guestButton.setAttribute('aria-label', displayName ? `Đổi thông tin học viên ${displayName}` : 'Lưu tên và lớp học viên');
+  guestButton.textContent = currentProfile.displayName || 'Tên – Lớp';
+  guestButton.setAttribute('aria-label', currentProfile.displayName ? `Đổi thông tin học viên ${currentProfile.displayName}` : 'Khai báo tên và lớp học viên');
+}
+
+function openProfileDialog(isForced) {
+  guestName.value = currentProfile.name;
+  guestClass.value = currentProfile.className;
+  guestError.hidden = true;
+  guestError.textContent = '';
+  guestCancel.hidden = isForced;
+  guestTitle.textContent = isForced ? 'Khai báo học viên' : 'Cập nhật thông tin học viên';
+  guestSave.textContent = isForced ? 'Lưu và vào học' : 'Lưu thay đổi';
+  if (!dialog.open) dialog.showModal();
+  (!guestName.value ? guestName : guestClass).focus();
 }
 
 if (typeof dialog.showModal === 'function') {
   updateGuestButton();
   guestButton.hidden = false;
-  guestButton.addEventListener('click', () => {
-    guestName.value = learnerFullName;
-    guestClass.value = learnerClass;
-    dialog.showModal();
-    guestName.focus();
+  guestButton.addEventListener('click', () => openProfileDialog(false));
+  guestCancel.addEventListener('click', () => {
+    if (isProfileComplete()) dialog.close();
   });
-  document.querySelector('#guest-form').addEventListener('submit', event => {
+  dialog.addEventListener('cancel', event => {
+    if (!isProfileComplete()) event.preventDefault();
+  });
+  document.querySelector('#guest-form').addEventListener('submit', async event => {
     event.preventDefault();
-    if (event.submitter?.value === 'guest') {
-      learnerFullName = '';
-      learnerClass = '';
-    } else {
-      learnerFullName = guestName.value.trim().slice(0, 32);
-      learnerClass = guestClass.value.trim().slice(0, 20);
+    const rawName = guestName.value.trim();
+    const rawClass = guestClass.value.trim();
+    if (!rawName || !rawClass) {
+      guestError.textContent = 'Vui lòng nhập đầy đủ cả Họ và tên và Lớp để hệ thống lưu điểm.';
+      guestError.hidden = false;
+      (!rawName ? guestName : guestClass).focus();
+      return;
     }
-    displayName = formatLearnerLabel(learnerFullName, learnerClass);
-    try {
-      if (learnerFullName) localStorage.setItem(studentNameKey, learnerFullName);
-      else localStorage.removeItem(studentNameKey);
-      if (learnerClass) localStorage.setItem(studentClassKey, learnerClass);
-      else localStorage.removeItem(studentClassKey);
-      if (displayName) localStorage.setItem(displayNameKey, displayName);
-      else localStorage.removeItem(displayNameKey);
-    } catch {
-      // Trò chơi vẫn mở trực tiếp khi trình duyệt chặn lưu trữ.
-    }
+    guestError.hidden = true;
+    currentProfile = scoresApi
+      ? await scoresApi.setProfile(rawName, rawClass)
+      : { id: '', name: rawName, className: rawClass, displayName: `${rawName} – ${rawClass}` };
     updateGuestButton();
     dialog.close();
+    window.dispatchEvent(new CustomEvent('hocduong:profile-updated', { detail: currentProfile }));
   });
+  if (!isProfileComplete()) {
+    openProfileDialog(true);
+  }
 }
 
 const normalizeSearch = value => value.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '')
@@ -2789,6 +3136,9 @@ function setupRanking() {
   const rows = ranking.querySelector('#ranking-rows');
   const empty = ranking.querySelector('#ranking-empty');
   const status = ranking.querySelector('#ranking-status');
+  const live = ranking.querySelector('#ranking-live');
+  const classSelect = ranking.querySelector('#ranking-class-filter');
+  const refreshBtn = ranking.querySelector('#ranking-refresh');
   const label = new Intl.NumberFormat('vi-VN');
   const published = ranking.querySelector('#published-ranking');
   const tabs = ranking.querySelector('#ranking-modes');
@@ -2796,16 +3146,46 @@ function setupRanking() {
   if (published?.textContent.trim()) {
     try { classPlayers = scores.readSnapshot(published.textContent); } catch { /* Bảng thiết bị vẫn hoạt động. */ }
   }
-  let mode = classPlayers.length ? 'class' : 'local';
+  const classTab = tabs?.querySelector('button[data-ranking-mode="class"]');
+  if (classTab && classPlayers.length) classTab.hidden = false;
+  let mode = 'online';
+  let onlinePlayers = [];
+  let onlineReady = false;
+  let selectedClass = '';
+
+  function sourcePlayers() {
+    if (mode === 'class') return scores.rank(classPlayers);
+    if (mode === 'local') return scores.standings();
+    return onlineReady ? scores.rank([...onlinePlayers, ...scores.standings()]) : scores.standings();
+  }
+
+  function updateClassFilterOptions(players) {
+    if (!classSelect) return;
+    const classes = [...new Set(players.map(p => (p.className || '').trim()).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
+    const prev = selectedClass;
+    classSelect.replaceChildren(
+      new Option('Tất cả lớp', ''),
+      ...classes.map(cls => new Option(cls, cls))
+    );
+    if (prev && classes.includes(prev)) classSelect.value = prev;
+    else selectedClass = '';
+  }
 
   function display() {
-    const players = mode === 'class' ? scores.rank(classPlayers) : scores.standings();
+    const allPlayers = sourcePlayers();
+    updateClassFilterOptions(allPlayers);
+    const players = selectedClass
+      ? allPlayers.filter(p => (p.className || '').trim().toLowerCase() === selectedClass.toLowerCase())
+      : allPlayers;
+    const meId = scores.getProfile().id;
     let rank = 1;
     rows.replaceChildren(...players.map((player, index) => {
       if (index && player.points !== players[index - 1].points) rank = index + 1;
       const row = document.createElement('tr');
       if (rank <= 3) row.dataset.place = rank;
-      for (const value of [rank, player.name, label.format(player.points), player.complete]) {
+      if (player.id === meId) row.dataset.me = 'true';
+      for (const value of [rank, player.name || player.displayName, player.className || '—', label.format(player.points), player.complete]) {
         const cell = document.createElement('td');
         cell.textContent = value;
         row.append(cell);
@@ -2815,8 +3195,30 @@ function setupRanking() {
     empty.hidden = players.length > 0;
   }
 
+  async function refreshOnline() {
+    if (live) live.textContent = 'Đang đồng bộ Phong Thần Bảng trực tuyến…';
+    if (refreshBtn) refreshBtn.disabled = true;
+    try {
+      await scores.syncCurrent();
+      const res = await scores.fetchLeaderboard();
+      if (res.ok) {
+        onlinePlayers = res.players;
+        onlineReady = true;
+        const timeStr = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date());
+        if (live) live.textContent = `Đã đồng bộ trực tuyến · ${onlinePlayers.length} học viên · Cập nhật lúc ${timeStr}`;
+      } else {
+        onlineReady = false;
+        if (live) live.textContent = 'Chế độ ngoại tuyến — đang hiển thị điểm lưu trên thiết bị này.';
+      }
+    } finally {
+      if (refreshBtn) refreshBtn.disabled = false;
+      display();
+    }
+  }
+
   function exportResults(mine) {
-    const snapshot = scores.snapshot(mine, classPlayers);
+    const base = mode === 'online' && onlineReady ? onlinePlayers : classPlayers;
+    const snapshot = scores.snapshot(mine, base);
     if (!snapshot) {
       status.textContent = mine ? 'Tên hiển thị hiện tại chưa có điểm để tải.' : 'Bảng chưa có kết quả để tải.';
       return;
@@ -2833,13 +3235,18 @@ function setupRanking() {
 
   ranking.querySelector('#ranking-export-mine').addEventListener('click', () => exportResults(true));
   ranking.querySelector('#ranking-export-all').addEventListener('click', () => exportResults(false));
-  if (classPlayers.length) {
-    tabs.hidden = false;
+  if (refreshBtn) refreshBtn.addEventListener('click', () => refreshOnline());
+  if (classSelect) classSelect.addEventListener('change', () => {
+    selectedClass = classSelect.value;
+    display();
+  });
+  if (tabs) {
     const buttons = Array.from(tabs.querySelectorAll('button[data-ranking-mode]'));
     for (const button of buttons) button.addEventListener('click', () => {
       mode = button.dataset.rankingMode;
       for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
-      display();
+      if (mode === 'online' && !onlineReady) refreshOnline();
+      else display();
     });
   }
   ranking.querySelector('#ranking-import').addEventListener('change', async event => {
@@ -2857,7 +3264,9 @@ function setupRanking() {
     display();
   });
   window.addEventListener('storage', event => { if (event.key === scores.storageKey) display(); });
+  window.addEventListener('hocduong:profile-updated', () => refreshOnline());
   display();
+  refreshOnline();
 }
 
 
@@ -2970,6 +3379,24 @@ const scoreRules = {
     "marker": "won.add(game.index);",
     "unit": "game.index"
   },
+  "b17h3.html": {
+    "title": "Đường đua Hại Sức Khỏe",
+    "total": 9,
+    "marker": "button.classList.add(\"hit\");",
+    "unit": "stage*3+(run.gate-1)"
+  },
+  "b18h3.html": {
+    "title": "MariMogu",
+    "total": 15,
+    "marker": "if(!g||mode!==\"play\"||!canLeave()||g.exit<1)return;",
+    "unit": "g.i"
+  },
+  "b20h3.html": {
+    "title": "HSK Audition",
+    "total": 15,
+    "marker": "if(!d.includes(state.index)){d.push(state.index);localStorage.setItem(doneKey,JSON.stringify(d))}",
+    "unit": "state.index"
+  },
   "b1h4.html": {
     "title": "Đào chữ Hán",
     "total": 26,
@@ -3006,6 +3433,23 @@ const scoreRules = {
     "total": 4,
     "marker": "function finishStage(){",
     "unit": "match.stage"
+  },
+  "b6bh4.html": {
+    "title": "Chuyện cũ kể lại",
+    "total": 16,
+    "marker": "learned = Math.max(learned, index + 1);",
+    "unit": "index"
+  },
+  "b7h4": {
+    "title": "Mật vụ Hán ngữ",
+    "total": 30,
+    "direct": true
+  },
+  "b8h4.html": {
+    "title": "Đường băng HSK",
+    "total": 15,
+    "marker": "const i=current.stage;progress.done[i]=true;",
+    "unit": "i"
   }
 };
 import { createHash } from 'node:crypto';
@@ -3304,9 +3748,17 @@ for (const { folder } of levelFolders) {
   });
   copiedFolders.add(folder.toLowerCase());
 }
+function injectScoreScript(source, tag) {
+  if (/<\/head>/i.test(source)) return source.replace(/<\/head>/i, `${tag}\n</head>`);
+  if (/<body\b/i.test(source)) return source.replace(/<body\b/i, `${tag}\n<body`);
+  if (/<\/title>/i.test(source)) return source.replace(/<\/title>/i, `</title>\n${tag}`);
+  return null;
+}
+
 for (const game of games) {
   const destination = join(output, ...game.path.split('/'));
-  const scoreKey = basename(game.path).toLowerCase();
+  const fileBase = basename(game.path).toLowerCase();
+  const scoreKey = fileBase === 'index.html' ? basename(dirname(game.path)).toLowerCase() : fileBase;
   const profile = Object.hasOwn(scoreRules, scoreKey) ? scoreRules[scoreKey] : null;
   if (!profile) {
     if (!game.path.includes('/')) await cp(join(root, game.path), destination);
@@ -3314,8 +3766,22 @@ for (const game of games) {
   }
 
   const source = await readFile(join(root, ...game.path.split('/')), 'utf8');
+  const scriptTag = `<script src="/${assetFolder}/phong-than.js"><\/script>`;
+  if (!injectScoreScript(source, scriptTag)) {
+    console.warn(`Không tìm thấy vị trí chèn phong-than.js: ${game.path}`);
+    if (!game.path.includes('/')) await cp(join(root, game.path), destination);
+    continue;
+  }
+
+  if (profile.direct) {
+    const scored = injectScoreScript(source, scriptTag);
+    await mkdir(dirname(destination), { recursive: true });
+    await writeFile(destination, scored);
+    continue;
+  }
+
   const position = source.indexOf(profile.marker);
-  if (position < 0 || position !== source.lastIndexOf(profile.marker) || !/<\/head>/i.test(source)) {
+  if (position < 0 || position !== source.lastIndexOf(profile.marker)) {
     console.warn(`Chưa nhận diện được sự kiện ghi điểm: ${game.path}`);
     if (!game.path.includes('/')) await cp(join(root, game.path), destination);
     continue;
@@ -3324,8 +3790,7 @@ for (const game of games) {
   const condition = profile.condition ? `if (${profile.condition}) ` : '';
   const hook = `\n${condition}window.HocDuongScores?.record(${JSON.stringify(scoreKey)}, ${profile.unit});\n`;
   const point = position + profile.marker.length;
-  const scored = (source.slice(0, point) + hook + source.slice(point))
-    .replace(/<\/head>/i, `<script src="/${assetFolder}/phong-than.js"><\/script>\n</head>`);
+  const scored = injectScoreScript(source.slice(0, point) + hook + source.slice(point), scriptTag);
   await mkdir(dirname(destination), { recursive: true });
   await writeFile(destination, scored);
 }
@@ -3580,22 +4045,33 @@ function rankingPage() {
     <section class="ranking-board" aria-label="Xếp hạng học sinh">
       <div class="ranking-caption">
         <h2>Điểm luyện tập HSK</h2>
-        <p>Tính điểm theo số câu đúng hoặc màn đã vượt trong 7 game. Mỗi game tối đa 100 điểm, mỗi câu hoặc màn chỉ ghi điểm một lần.</p>
-        <div id="ranking-modes" class="ranking-actions" aria-label="Chọn nguồn điểm" hidden>
-          <button type="button" data-ranking-mode="class" aria-pressed="true">Bảng lớp đã đăng</button>
-          <button type="button" data-ranking-mode="local" aria-pressed="false">Điểm trên thiết bị</button>
+        <p>Tính điểm theo số câu đúng hoặc màn đã vượt trong 13 game. Mỗi game tối đa 100 điểm, mỗi câu hoặc màn chỉ ghi điểm một lần. Điểm tự động đồng bộ trực tuyến sau khi hoàn thành bài.</p>
+        <div class="ranking-toolbar">
+          <div id="ranking-modes" class="ranking-actions" aria-label="Chọn nguồn điểm">
+            <button type="button" data-ranking-mode="online" aria-pressed="true">Bảng trực tuyến</button>
+            <button type="button" data-ranking-mode="local" aria-pressed="false">Điểm trên thiết bị</button>
+            <button type="button" data-ranking-mode="class" aria-pressed="false" hidden>Bảng lớp đã đăng</button>
+            <button type="button" id="ranking-refresh">Làm mới</button>
+          </div>
+          <label class="ranking-filter" for="ranking-class-filter">
+            Lọc lớp
+            <select id="ranking-class-filter">
+              <option value="">Tất cả lớp</option>
+            </select>
+          </label>
         </div>
+        <p class="ranking-live" id="ranking-live" role="status"></p>
       </div>
       <div class="ranking-table-wrap">
         <table class="ranking-table">
           <caption class="visually-hidden">Thứ hạng theo điểm luyện tập</caption>
-          <thead><tr><th scope="col">Hạng</th><th scope="col">Học viên</th><th scope="col">Điểm</th><th scope="col">Game hoàn thành</th></tr></thead>
+          <thead><tr><th scope="col">Hạng</th><th scope="col">Học viên</th><th scope="col">Lớp</th><th scope="col">Điểm</th><th scope="col">Game hoàn thành</th></tr></thead>
           <tbody id="ranking-rows"></tbody>
         </table>
       </div>
       <p class="ranking-empty" id="ranking-empty">Chưa có kết quả. Hãy chọn game để bắt đầu hoặc nhập tệp kết quả.</p>
       <div class="ranking-transfer">
-        <p>Kết quả lưu trên thiết bị. Đặt tên hiển thị trước khi chơi. Giáo viên có thể nhập nhiều tệp và tải bảng lớp đã gộp.</p>
+        <p>Điểm tự động đồng bộ lên Phong Thần Bảng và lưu dự phòng trên thiết bị. Giáo viên vẫn có thể tải hoặc nhập thêm tệp kết quả JSON.</p>
         <div class="ranking-actions">
           <button type="button" id="ranking-export-mine">Tải kết quả của tôi</button>
           <label for="ranking-import">Nhập kết quả</label>
