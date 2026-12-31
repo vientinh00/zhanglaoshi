@@ -1100,12 +1100,12 @@ async function callSingleGeminiModel({ apiKey, model, systemInstruction, input, 
   }
 }
 
-async function callGeminiJson({ env, systemInstruction, input, schema, fetchImpl, timeoutMs = GEMINI_TIMEOUT_MS, generationConfig }) {
+async function callGeminiJson({ env, systemInstruction, input, schema, fetchImpl, timeoutMs = GEMINI_TIMEOUT_MS, generationConfig, preferredModels }) {
   const apiKey = typeof env?.GEMINI_API_KEY === 'string' ? env.GEMINI_API_KEY.trim() : '';
   if (!apiKey) {
     throw new Error('MISSING_GEMINI_API_KEY');
   }
-  const models = buildModelChain(env);
+  const models = Array.isArray(preferredModels) && preferredModels.length ? preferredModels : buildModelChain(env);
   let lastErr = null;
   for (let i = 0; i < models.length; i += 1) {
     const model = models[i];
@@ -1458,7 +1458,8 @@ async function handleTranslationGrading(task, env, corsHeaders, fetchImpl) {
     input,
     schema: TRANSLATION_RESPONSE_SCHEMA,
     fetchImpl,
-    timeoutMs: 12000,
+    timeoutMs: 10000,
+    preferredModels: ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-helium'],
     generationConfig: {
       temperature: 0.1,
       thinking_level: 'minimal',
